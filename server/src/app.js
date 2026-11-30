@@ -4,6 +4,8 @@ import escrowRoutes from "./routes/escrowRoutes.js";
 import voucherRoutes from "./routes/voucherRoutes.js";
 import orderRoutes from "./routes/orderRoutes.js";
 import workflowRoutes from "./routes/workflowRoutes.js";
+import opsRoutes from "./routes/opsRoutes.js";
+import reportRoutes from "./routes/reportRoutes.js";
 import devRoutes from "./routes/devRoutes.js";
 
 const app = express();
@@ -18,6 +20,8 @@ app.use("/api/escrow", escrowRoutes);
 app.use("/api/vouchers", voucherRoutes);
 app.use("/api/orders", orderRoutes);
 app.use("/api/workflow", workflowRoutes);
+app.use("/api/ops", opsRoutes);
+app.use("/api/reports", reportRoutes);
 
 // TEMPORARY: dev helpers for the tester page. Remove when Student 4's login is merged.
 app.use("/api/dev", devRoutes);

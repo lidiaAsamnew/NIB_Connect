@@ -116,23 +116,30 @@ model Voucher {
 }
 
 model Order {
-  id              String      @id @default(uuid())
-  startupId       String
-  supplierId      String
-  voucherId       String?     @unique
-  grossAmount     Decimal     @db.Decimal(12, 2)
-  discountApplied Decimal     @db.Decimal(12, 2)
-  netAmountToPay  Decimal     @db.Decimal(12, 2)
-  status          OrderStatus @default(PLACED)
-  waybillCode     String?     @unique
-  otpSecureHash   String?
-  otpExpiresAt    DateTime?
-  dispatchedAt    DateTime?
-  arrivedAt       DateTime?
-  clearedAt       DateTime?
-  cancelReason    String?
-  createdAt       DateTime    @default(now())
-  updatedAt       DateTime    @updatedAt
+  id                String      @id @default(uuid())
+  startupId         String
+  supplierId        String
+  voucherId         String?     @unique
+  grossAmount       Decimal     @db.Decimal(12, 2)
+  discountApplied   Decimal     @db.Decimal(12, 2)
+  netAmountToPay    Decimal     @db.Decimal(12, 2)
+  status            OrderStatus @default(PLACED)
+  waybillCode       String?     @unique
+  otpSecureHash     String?
+  otpExpiresAt      DateTime?
+  dispatchedAt      DateTime?
+  arrivedAt         DateTime?
+  clearedAt         DateTime?
+  cancelReason      String?
+  cancelledAt       DateTime?
+  // On cancellation the voucher is released (voucherId -> null, so it can be reused);
+  // its id is kept here for audit and reconciliation.
+  releasedVoucherId String?
+  // When the CURRENT OTP was issued (mark-arrived or operator reissue). The
+  // wrong-OTP lockout counts attempts since this time.
+  otpIssuedAt       DateTime?
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
 
   startup  StartupProfile  @relation(fields: [startupId], references: [id], onDelete: Cascade)
   supplier SupplierProfile @relation(fields: [supplierId], references: [id], onDelete: Cascade)

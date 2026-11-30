@@ -12,6 +12,7 @@ import ConfirmDeliveryForm from "../../components/ConfirmDeliveryForm";
 import ClearingReceipt from "../../components/ClearingReceipt";
 import EscrowTransactionsTable from "../../components/EscrowTransactionsTable";
 import { clearingService } from "../../services/clearingService";
+import { reconciliationService } from "../../services/reconciliationService";
 import { getApiErrorMessage, orderLifecycleService } from "../../services/orderLifecycleService";
 import { formatETB } from "../../utils/money";
 import { formatDateTime } from "../../utils/orderLifecycle";
@@ -94,6 +95,7 @@ export default function ClearingMonitor() {
   const [success, setSuccess] = useState("");
   const [receipt, setReceipt] = useState(null);
   const [receiptError, setReceiptError] = useState("");
+  const [notice, setNotice] = useState(null);
 
   const operator = users.find((u) => u.role === "NIB_SYSTEM_OPERATOR");
   // Lists are operator/EU data, so in dev they are always read as the operator
@@ -136,6 +138,7 @@ export default function ClearingMonitor() {
 
   function selectOrder(id) {
     setSelectedId(id);
+    setNotice(null);
     setDevOtp(null);
     setSuccess("");
     setReceipt(null);
@@ -158,6 +161,18 @@ export default function ClearingMonitor() {
     } catch (err) {
       setDevOtp({ ok: false, message: getApiErrorMessage(err) });
     }
+  }
+
+  // Week 5: operator retry-clearing = issue a new OTP for an expired/locked handshake
+  async function reissueOtp(orderId) {
+    selectOrder(orderId);
+    try {
+      const res = await reconciliationService.retryClearing(orderId, overseerConfig);
+      setNotice({ ok: true, message: res.message });
+    } catch (err) {
+      setNotice({ ok: false, message: getApiErrorMessage(err) });
+    }
+    refresh();
   }
 
   async function handleCleared(result, message) {
@@ -197,6 +212,16 @@ export default function ClearingMonitor() {
         </select>
       </label>
 
+      {notice && (
+        <p
+          className={`mb-4 rounded border p-2 text-sm ${
+            notice.ok ? "border-green-700 bg-green-50 text-green-900" : "border-red-600 bg-red-50 text-red-900"
+          }`}
+        >
+          {notice.message}
+        </p>
+      )}
+
       {loadError && (
         <p className="mb-4 rounded border border-red-600 bg-red-50 p-2 text-sm text-red-900">{loadError}</p>
       )}
@@ -210,9 +235,21 @@ export default function ClearingMonitor() {
           showOtp
           emptyText="No orders are waiting for the delivery OTP."
           renderAction={(o) => (
-            <button className={linkButton} type="button" onClick={() => selectOrder(o.id)}>
-              {selectedId === o.id ? "Selected" : "Confirm…"}
-            </button>
+            <span className="flex justify-end gap-3 whitespace-nowrap">
+              <button className={linkButton} type="button" onClick={() => selectOrder(o.id)}>
+                {selectedId === o.id ? "Selected" : "Confirm…"}
+              </button>
+              {(o.otpExpired || o.failedAttempts > 0) && (
+                <button
+                  className={linkButton}
+                  type="button"
+                  title="Operator: issue a new OTP (expired or locked). No payment happens until the beneficiary confirms."
+                  onClick={() => reissueOtp(o.id)}
+                >
+                  Reissue OTP
+                </button>
+              )}
+            </span>
           )}
         />
       </Card>

@@ -14,6 +14,7 @@ import OrderTimeline from "../../components/OrderTimeline";
 import { formatDateTime } from "../../utils/orderLifecycle";
 import { useOrderLifecycle } from "../../hooks/useOrderLifecycle";
 import { getApiErrorMessage, orderLifecycleService } from "../../services/orderLifecycleService";
+import { reconciliationService } from "../../services/reconciliationService";
 
 const IS_DEV = import.meta.env.DEV; // false in `vite build` (production)
 const LOGGED_IN = "";
@@ -39,6 +40,7 @@ export default function OrderLifecycle() {
   const [actionResult, setActionResult] = useState(null);
   const [rejected, setRejected] = useState([]); // invalid transition attempts this session
   const [devOtp, setDevOtp] = useState(null);
+  const [cancelReason, setCancelReason] = useState("Beneficiary changed order requirement.");
 
   const headers = actingUserId ? { "x-user-id": actingUserId } : undefined;
   const { lifecycle, loading, error, reload } = useOrderLifecycle(orderId, { headers });
@@ -77,7 +79,12 @@ export default function OrderLifecycle() {
   async function runAction(kind) {
     if (!orderId) return;
     const config = headers ? { headers } : undefined;
-    const fn = kind === "dispatch" ? orderLifecycleService.dispatch : orderLifecycleService.markArrived;
+    const actions = {
+      dispatch: (id, c) => orderLifecycleService.dispatch(id, c),
+      "mark-arrived": (id, c) => orderLifecycleService.markArrived(id, c),
+      cancel: (id, c) => reconciliationService.cancelOrder(id, cancelReason, c),
+    };
+    const fn = actions[kind];
     try {
       const res = await fn(orderId, config);
       setActionResult({ ok: true, message: res.message });
@@ -177,7 +184,7 @@ export default function OrderLifecycle() {
       )}
 
       {orderId && (
-        <Card title="3. Supplier actions">
+        <Card title="3. Actions">
           <p className="mb-3 text-sm text-gray-600">
             Only the order's own supplier (TIER1_SUPPLIER) may do these. Try them as other users or in the
             wrong status to see the state machine block them.
@@ -193,6 +200,24 @@ export default function OrderLifecycle() {
             </button>
             <button className={buttonClass} type="button" onClick={() => runAction("mark-arrived")}>
               Mark arrived (→ DELIVERED_PENDING_HANDSHAKE)
+            </button>
+          </div>
+          <div className="mt-4 flex flex-wrap items-end gap-2 border-t border-gray-200 pt-3">
+            <label className="min-w-64 flex-1 text-sm">
+              Cancel reason (owner startup, the order's supplier, or operator; PLACED orders only)
+              <input
+                className={inputClass}
+                value={cancelReason}
+                onChange={(e) => setCancelReason(e.target.value)}
+              />
+            </label>
+            <button
+              className="rounded bg-red-700 px-3 py-1.5 text-sm text-white hover:bg-red-800 disabled:opacity-50"
+              type="button"
+              disabled={cancelReason.trim().length < 3}
+              onClick={() => runAction("cancel")}
+            >
+              Cancel order (→ CANCELLED, voucher released, stock restored)
             </button>
           </div>
           {actionResult && (

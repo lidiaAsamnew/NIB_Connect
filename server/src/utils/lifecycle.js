@@ -22,7 +22,11 @@ export function buildTimeline(order, now = new Date()) {
     timeline.push({ status: "VERIFIED_AND_CLEARED", at: order.clearedAt });
   }
   if (order.status === "CANCELLED") {
-    timeline.push({ status: "CANCELLED", at: order.updatedAt, reason: order.cancelReason ?? null });
+    timeline.push({
+      status: "CANCELLED",
+      at: order.cancelledAt ?? order.updatedAt,
+      reason: order.cancelReason ?? null,
+    });
   }
   return timeline;
 }

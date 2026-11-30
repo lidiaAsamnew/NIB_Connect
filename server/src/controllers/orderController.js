@@ -13,6 +13,9 @@ function formatOrder(o) {
     discountApplied: o.discountApplied.toFixed(2),
     netAmountToPay: o.netAmountToPay.toFixed(2),
     waybillCode: o.waybillCode,
+    cancelReason: o.cancelReason ?? null,
+    cancelledAt: o.cancelledAt ?? null,
+    releasedVoucherId: o.releasedVoucherId ?? null,
     createdAt: o.createdAt,
     updatedAt: o.updatedAt,
     items: o.items.map((i) => ({

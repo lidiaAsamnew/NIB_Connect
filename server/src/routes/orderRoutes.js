@@ -3,6 +3,7 @@ import { authenticate, requireRole } from "../middleware/auth.js";
 import { placeOrder, getOrderById } from "../controllers/orderController.js";
 import { getOrderLifecycle } from "../controllers/lifecycleController.js";
 import { confirmDelivery, getClearingReceipt } from "../controllers/clearingController.js";
+import { cancelOrderHandler } from "../controllers/opsController.js";
 
 const router = Router();
 
@@ -17,6 +18,14 @@ router.post(
   authenticate,
   requireRole("WOMEN_STARTUP_OWNER", "NIB_SYSTEM_OPERATOR"),
   confirmDelivery
+);
+
+// Cancel a PLACED order: owner startup, the order's supplier, or operator. Body { "reason": "..." }
+router.post(
+  "/:id/cancel",
+  authenticate,
+  requireRole("WOMEN_STARTUP_OWNER", "TIER1_SUPPLIER", "NIB_SYSTEM_OPERATOR"),
+  cancelOrderHandler
 );
 
 // Receipt of a cleared order (bank account masked)

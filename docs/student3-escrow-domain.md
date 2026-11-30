@@ -336,3 +336,114 @@ Week 5's operator `retry-clearing` endpoint will add OTP regeneration for these.
 - React: `/internal/clearing-monitor`, reusable `ConfirmDeliveryForm`, `ClearingReceipt`, `EscrowTransactionsTable`, `clearingService`
 - Seed: adds an order with an expired OTP (`654321`)
 - Tests: `docs/student3-week4-tests.md`; Postman collection updated
+
+---
+
+# Week 5: Cancellation, Reconciliation and EU Reporting
+
+## Order cancellation and voucher release: `POST /api/orders/:id/cancel`
+Body: `{ "reason": "Beneficiary changed order requirement." }` (3–500 characters).
+
+| Who | Can cancel |
+|---|---|
+| `WOMEN_STARTUP_OWNER` | own orders |
+| `TIER1_SUPPLIER` | orders placed with them |
+| `NIB_SYSTEM_OPERATOR` | any order (stuck/exceptional cases) |
+
+Only `PLACED` orders can be cancelled. Dispatched goods would need reverse logistics, which the MVP does not
+have (`409 Only orders with status PLACED can be cancelled.`). In ONE Prisma transaction
+(`cancelOrder` in `services/orderWorkflowService.js`):
+
+1. Order `PLACED → CANCELLED` with `cancelReason` and `cancelledAt` (conditional update, so a double click or
+   cancel-vs-dispatch race cannot both succeed; tested with 3 simultaneous cancels → one `200`, two `409`).
+2. Voucher `COMMITTED_TO_ORDER → ALLOCATED`. The order's `voucherId` is set to `null` (it is unique, so the
+   voucher can be used for a new order) and kept in `releasedVoucherId` for audit.
+3. Stock of every order item is restored (`increment`).
+4. After commit, an audit event `ORDER_CANCELLED` is emitted (`services/escrowAuditHook.js`).
+
+A cancelled order can never be dispatched, confirmed or cancelled again (`409`).
+
+## Failed clearing simulation
+Set `MOCK_LEDGER_FAIL_RATE=1` (or `0.2` for 20%). When the ledger fails during the handshake the whole
+transaction rolls back: order stays `DELIVERED_PENDING_HANDSHAKE`, voucher stays `COMMITTED_TO_ORDER`, no
+escrow rows. The failed attempt is still saved in `DeliveryHandshake` because it is written **after** the
+rollback (Week 4 design). Response: `502 Ledger transfer failed. Please try again.` The beneficiary simply
+submits the same OTP again once the ledger is back (tested).
+
+## Operator retry-clearing: `POST /api/ops/orders/:id/retry-clearing`
+For orders stuck in `DELIVERED_PENDING_HANDSHAKE` because the OTP **expired**, was **locked** after too many
+wrong tries, or ran out while the ledger was down. It issues a **new OTP** (hash only, new expiry,
+`otpIssuedAt` resets the wrong-OTP counter) and sends the mock SMS. It does **not** pay anyone: the
+beneficiary must confirm with the new OTP, so "supplier is paid only after the beneficiary's OTP" still holds.
+Double settlement is prevented: it refuses with `409 Order already settled.` if the order is cleared or a
+CREDIT already exists, and the clearing itself is idempotent (Week 4's four layers).
+Audit event: `DELIVERY_OTP_REISSUED`.
+
+## Reconciliation: `GET /api/ops/reconciliation` (operator, EU officer)
+`services/reconciliationService.js`, read-only. Returns counts (`committedVouchers`, `placedOrders`,
+`dispatchedOrders`, `pendingHandshakeOrders`, `clearedOrders`, `cancelledOrders`, `escrowDebits`,
+`escrowCredits`), money totals (`clearedNetETB`, `escrowDebitETB`, `escrowCreditETB`, `inEscrowETB`),
+`balanced: true/false` and the list of `mismatches`:
+
+| Type | Meaning |
+|---|---|
+| `VOUCHER_COMMITTED_WITHOUT_ORDER` | voucher committed but no open order uses it |
+| `VOUCHER_SETTLED_WITHOUT_CLEARED_ORDER` | voucher redeemed but its order is not cleared |
+| `ORDER_ACTIVE_WITHOUT_COMMITTED_VOUCHER` | open order whose voucher is missing / not committed |
+| `ORDER_CLEARED_WITHOUT_ESCROW_CREDIT` | cleared order, supplier never credited |
+| `ORDER_CLEARED_WITHOUT_ESCROW_DEBIT` | cleared order, no escrow debit |
+| `ORDER_CLEARED_WITHOUT_VOUCHER_SETTLEMENT` | cleared order, voucher not `REDEEMED_AND_SETTLED` |
+| `ESCROW_CREDIT_ON_UNCLEARED_ORDER` | supplier credited but order not cleared |
+| `DUPLICATE_ESCROW_CREDIT` | more than one CREDIT for an order (double settlement) |
+| `ESCROW_AMOUNT_MISMATCH` | escrow amount differs from `netAmountToPay` |
+
+The seed data is balanced. To demo mismatches: `npx tsx scripts/create-demo-mismatches.js` (dev only,
+refuses in production), then re-seed to undo.
+
+## EU reporting (blueprint section 4): `services/escrowReportingService.js`
+Named `escrowReportingService.js` so it does not clash with Student 5's `reportingService.js`.
+Field names and the `startDate` / `endDate` (YYYY-MM-DD) filters match Student 5's, so both return the same
+shape. Optional `excludeCancelled=true` leaves out cancelled orders (the blueprint SQL predates `CANCELLED`).
+
+| Endpoint (operator, EU officer) | Returns |
+|---|---|
+| `GET /api/reports/weekly-allocation-stream` | blueprint SQL: `euReportingWeek`, `marketSector`, `grossVoucherValueETB`, `socioEconomicSavingsETB`, `clearedETB` |
+| `GET /api/reports/sector-summary` | per sector: `totalOrders`, `clearedOrders`, `cancelledOrders`, `startups`, `grossValue`, `savings`, `clearedETB` |
+| `GET /api/reports/region-summary` | the same per region |
+| `GET /api/reports/order-status-summary` | every status with `orders`, `grossValue`, `netValue` |
+
+The weekly stream is the blueprint query run with `prisma.$queryRaw` (parameterised, no string building):
+```sql
+SELECT DATE_FORMAT(o.createdAt, '%Y-%u') AS euReportingWeek, sp.sector AS marketSector,
+       SUM(o.grossAmount) AS grossVoucherValueETB, SUM(o.discountApplied) AS socioEconomicSavingsETB,
+       SUM(CASE WHEN o.status = 'VERIFIED_AND_CLEARED' THEN o.netAmountToPay ELSE 0 END) AS clearedETB
+FROM `Order` o JOIN StartupProfile sp ON o.startupId = sp.id
+GROUP BY DATE_FORMAT(o.createdAt, '%Y-%u'), sp.sector;
+```
+Tested against the database: the weekly stream's gross and cleared totals equal the totals of all orders.
+
+## Internal React page: `/internal/reconciliation`
+Reconciliation summary (balanced or not, counts, money totals), mismatch list, weekly allocation stream with
+CSV download, sector and region summaries (CSV), orders by status, date filters and refresh. Also new:
+a **Cancel order** action on `/internal/order-lifecycle` and a **Reissue OTP** action on
+`/internal/clearing-monitor` for expired or locked handshakes.
+
+## Schema change (migration `week5_cancellation_and_otp_reissue`)
+Three nullable columns on `Order`: `cancelledAt`, `releasedVoucherId`, `otpIssuedAt`. Additive only: no
+existing data changes.
+
+## For teammates (Week 5 additions)
+- **Student 1 / Student 2:** `reconciliationService.cancelOrder(orderId, reason)` in
+  `client/src/services/reconciliationService.js` for a "Cancel order" button (PLACED only).
+- **Student 4:** connect `services/escrowAuditHook.js` to your `recordAuditLog` (events `ORDER_CANCELLED`,
+  `DELIVERY_OTP_REISSUED`). `/api/ops/reconciliation` and `/api/ops/orders/:id/retry-clearing` don't overlap
+  your `/api/ops` paths, so both routers can be mounted on `/api/ops`.
+- **Student 5:** `euReportsService` (same file) or `GET /api/reports/*`. The response shapes match yours.
+
+## Week 5 deliverables
+- `cancelOrder`, `reissueDeliveryOtp` (`orderWorkflowService.js`), `reconciliationService.js`,
+  `escrowReportingService.js`, `escrowAuditHook.js`, `controllers/opsController.js`, `routes/opsRoutes.js`,
+  `routes/reportRoutes.js`
+- React: `/internal/reconciliation`, cancel + reissue actions, `reconciliationService` / `euReportsService`, `downloadCsv`
+- Seed: a second beneficiary (Food Processing, Oromia) with an older cleared order
+- Scripts: `create-demo-mismatches.js`; tests in `docs/student3-week5-tests.md`; Postman collection updated

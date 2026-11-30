@@ -127,7 +127,10 @@ export async function processDeliveryHandshake(orderId, submittedOtp, operatorIp
             orderId,
             success: false,
             message: HANDSHAKE_MESSAGES.INVALID_OTP,
-            ...(order.arrivedAt ? { attemptedAt: { gte: order.arrivedAt } } : {}),
+            // Only guesses against the CURRENT OTP count (an operator reissue resets the counter)
+            ...((order.otpIssuedAt ?? order.arrivedAt)
+              ? { attemptedAt: { gte: order.otpIssuedAt ?? order.arrivedAt } }
+              : {}),
           },
         });
         if (wrongGuesses >= maxFailedAttempts()) {

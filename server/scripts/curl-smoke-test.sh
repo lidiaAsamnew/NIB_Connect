@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Student 3 smoke tests for Weeks 1-4 (voucher, order, workflow, lifecycle, handshake, escrow).
+# Student 3 smoke tests for Weeks 1-5 (voucher, order, workflow, lifecycle, handshake, escrow,
+# cancellation, retry-clearing, reconciliation, EU reports).
 # Uses the TEMPORARY x-user-id dev login, so run the server WITHOUT NODE_ENV=production.
 #
 #   cd server
@@ -11,6 +12,9 @@
 # Optional ledger-failure test: start a SECOND server with MOCK_LEDGER_FAIL_RATE=1 on
 # another port and pass its URL as FAIL_B, e.g.
 #   FAIL_B=http://localhost:5001/api bash scripts/curl-smoke-test.sh /tmp/ids.env http://localhost:5000/api
+#
+# Optional: DEMO_MISMATCH=1 deliberately breaks the books at the end to show reconciliation
+# catching it (needs DATABASE_URL in the environment; re-seed afterwards).
 set -u
 source "$1"; B="${2:-http://localhost:5000/api}"
 PASS=0; FAIL=0
@@ -152,6 +156,107 @@ check "exactly one 200, rest 409" "$(echo "$CODES" | tr ' ' '\n' | grep -c '^200
 t "race: escrow rows for order" 200 GET /escrow/transactions/$O_PLACED "$OP"
 check "race: exactly one DEBIT and one CREDIT" "$(jx data 'd.map(t=>t.direction).sort().join(",")')" "CREDIT,DEBIT"
 
+stock() { curl -s "$B/dev/tester-data" | node -e 'const d=JSON.parse(require("fs").readFileSync(0,"utf8"));console.log(d.data.products.find(p=>p.id===process.argv[1]).stockQuantity)' "$1"; }
+place() { # places an order with the big voucher, echoes the order id
+  curl -s -o /tmp/r.json -X POST "$B/orders" -H "x-user-id: $OWNER" -H "Content-Type: application/json" \
+    -d "{\"voucherId\":\"$BIG\",\"items\":[{\"productId\":\"$P_CEMENT\",\"quantity\":$1}]}"
+  jget data.id
+}
+
+echo "== Week 5: cancellation"
+STOCK0=$(stock $P_CEMENT)
+C1=$(place 3)
+check "placed order for cancel test" "$(jget data.status)" "PLACED"
+check "stock reduced by 3" "$(stock $P_CEMENT)" "$((STOCK0 - 3))"
+t "cancel without reason -> 400" 400 POST /orders/$C1/cancel "$OWNER" '{}'
+t "cancel by another startup -> 403" 403 POST /orders/$C1/cancel "$OWNER2" '{"reason":"Not mine"}'
+t "cancel by wrong supplier -> 403" 403 POST /orders/$C1/cancel "$SUP2" '{"reason":"Not mine"}'
+t "cancel PLACED order (owner)" 200 POST /orders/$C1/cancel "$OWNER" '{"reason":"Beneficiary changed order requirement."}'
+check "cancel response status" "$(jget data.status)" "CANCELLED"
+check "cancel response voucher" "$(jget data.voucherStatus)" "ALLOCATED"
+check "stock restored" "$(stock $P_CEMENT)" "$STOCK0"
+t "voucher back to ALLOCATED" 200 GET /vouchers/$BIG "$OWNER"
+check "voucher status after cancel" "$(jget data.status)" "ALLOCATED"
+t "cancelled order details" 200 GET /orders/$C1 "$OWNER"
+check "cancel reason stored" "$(jget data.cancelReason)" "Beneficiary changed order requirement."
+check "voucher unlinked, kept as releasedVoucherId" "$(jget data.voucherId)/$(jget data.releasedVoucherId)" "null/$BIG"
+t "cancel again -> 409" 409 POST /orders/$C1/cancel "$OWNER" '{"reason":"Again"}'
+t "dispatch cancelled order -> 409" 409 POST /workflow/orders/$C1/dispatch "$SUP"
+t "confirm delivery on cancelled order -> 409" 409 POST /orders/$C1/confirm-delivery "$OWNER" '{"otp":"123456"}'
+t "lifecycle shows CANCELLED" 200 GET /orders/$C1/lifecycle "$OWNER"
+check "timeline last step" "$(jx data.timeline 'd[d.length-1].status+": "+d[d.length-1].reason')" "CANCELLED: Beneficiary changed order requirement."
+C2=$(place 1)
+check "released voucher can be used again" "$(jget data.status)" "PLACED"
+t "supplier cancels own PLACED order" 200 POST /orders/$C2/cancel "$SUP" '{"reason":"Out of delivery area."}'
+C3=$(place 1)
+t "operator cancels PLACED order" 200 POST /orders/$C3/cancel "$OP" '{"reason":"Stuck order, operator cleanup."}'
+C4=$(place 1)
+t "dispatch it" 200 POST /workflow/orders/$C4/dispatch "$SUP"
+t "cancel dispatched order -> 409" 409 POST /orders/$C4/cancel "$OWNER" '{"reason":"Too late"}'
+t "cancel cleared order -> 409" 409 POST /orders/$NEW_ORDER/cancel "$OP" '{"reason":"Too late"}'
+# C4 still holds the big voucher (one voucher per order), so allocate a fresh one
+t "allocate fresh voucher for cancel race" 201 POST /vouchers/allocate "$OP" "{\"startupId\":\"$STARTUP\",\"amount\":99999999}"
+BIG=$(jget data.id)
+STOCK1=$(stock $P_CEMENT)
+C5=$(place 2)
+check "placed order for cancel race" "$(jget data.status)" "PLACED"
+for i in 1 2 3; do
+  curl -s -o /dev/null -w "%{http_code}\n" -X POST "$B/orders/$C5/cancel" -H "x-user-id: $OWNER" -H "Content-Type: application/json" -d '{"reason":"Double click test"}' > /tmp/cancel_$i.txt &
+done
+wait
+CC=$(cat /tmp/cancel_*.txt | sort | tr '\n' ' '); rm -f /tmp/cancel_*.txt
+check "3 simultaneous cancels: one 200, two 409" "$(echo $CC | tr ' ' '\n' | grep -c '^200$')/$(echo $CC | tr ' ' '\n' | grep -c '^409$')" "1/2"
+check "stock restored exactly once" "$(stock $P_CEMENT)" "$STOCK1"
+
+echo "== Week 5: operator retry-clearing (OTP reissue)"
+t "retry-clearing as startup -> 403" 403 POST /ops/orders/$O_PEND/retry-clearing "$OWNER"
+t "locked order still locked before retry -> 429" 429 POST /orders/$O_PEND/confirm-delivery "$OWNER" '{"otp":"123456"}'
+t "retry-clearing locked order (operator)" 200 POST /ops/orders/$O_PEND/retry-clearing "$OP"
+t "old OTP no longer valid -> 400" 400 POST /orders/$O_PEND/confirm-delivery "$OWNER" '{"otp":"123456"}'
+t "new mock OTP" 200 GET /dev/orders/$O_PEND/mock-otp "$OP"
+NOTP=$(jget data.otp)
+t "confirm with reissued OTP -> 200 (lockout reset)" 200 POST /orders/$O_PEND/confirm-delivery "$OWNER" "{\"otp\":\"$NOTP\"}"
+t "retry-clearing expired order (operator)" 200 POST /ops/orders/$O_EXPIRED/retry-clearing "$OP"
+t "new mock OTP for expired order" 200 GET /dev/orders/$O_EXPIRED/mock-otp "$OP"
+EOTP=$(jget data.otp)
+t "confirm expired order with new OTP -> 200" 200 POST /orders/$O_EXPIRED/confirm-delivery "$OWNER" "{\"otp\":\"$EOTP\"}"
+t "retry-clearing cleared order -> 409" 409 POST /ops/orders/$O_EXPIRED/retry-clearing "$OP"
+check "already-settled message" "$(jget message)" "Order already settled."
+t "retry-clearing dispatched order -> 409" 409 POST /ops/orders/$C4/retry-clearing "$OP"
+
+echo "== Week 5: reports (EU MEAL)"
+t "weekly allocation stream (operator)" 200 GET /reports/weekly-allocation-stream "$OP"
+WEEKLY_GROSS=$(jx data 'd.reduce((s,r)=>s+Number(r.grossVoucherValueETB),0).toFixed(2)')
+WEEKLY_CLEARED=$(jx data 'd.reduce((s,r)=>s+Number(r.clearedETB),0).toFixed(2)')
+check "weekly stream has 2 sectors" "$(jx data '[...new Set(d.map(r=>r.marketSector))].sort().join(",")')" "Agriculture,Food Processing"
+t "weekly stream as startup -> 403" 403 GET /reports/weekly-allocation-stream "$OWNER"
+t "weekly stream as supplier -> 403" 403 GET /reports/weekly-allocation-stream "$SUP"
+t "order status summary" 200 GET /reports/order-status-summary "$OP"
+check "status summary lists 5 statuses" "$(jx data 'd.length')" "5"
+STATUS_GROSS=$(jx data 'd.reduce((s,r)=>s+Number(r.grossValue),0).toFixed(2)')
+STATUS_CLEARED=$(jx data 'd.find(r=>r.status==="VERIFIED_AND_CLEARED").netValue')
+check "weekly gross == all orders gross (matches database)" "$WEEKLY_GROSS" "$STATUS_GROSS"
+check "weekly cleared == cleared net (matches database)" "$WEEKLY_CLEARED" "$STATUS_CLEARED"
+check "cancelled orders counted" "$(jx data 'd.find(r=>r.status==="CANCELLED").orders')" "4"
+t "sector summary" 200 GET /reports/sector-summary "$OP"
+check "sector rows" "$(jx data 'd.map(r=>r.sector).sort().join(",")')" "Agriculture,Food Processing"
+check "sector cancelled count" "$(jx data 'd.find(r=>r.sector==="Agriculture").cancelledOrders')" "4"
+t "sector summary excludeCancelled" 200 GET "/reports/sector-summary?excludeCancelled=true" "$OP"
+check "excludeCancelled removes cancelled" "$(jx data 'd.find(r=>r.sector==="Agriculture").cancelledOrders')" "0"
+t "region summary" 200 GET /reports/region-summary "$OP"
+check "region rows" "$(jx data 'd.map(r=>r.region).sort().join(",")')" "Addis Ababa,Oromia"
+t "date filter in the future -> empty" 200 GET "/reports/weekly-allocation-stream?startDate=2030-01-01" "$OP"
+check "future filter rows" "$(jx data 'd.length')" "0"
+t "bad startDate -> 400" 400 GET "/reports/sector-summary?startDate=yesterday" "$OP"
+t "startDate after endDate -> 400" 400 GET "/reports/region-summary?startDate=2026-12-01&endDate=2026-11-01" "$OP"
+
+echo "== Week 5: reconciliation"
+t "reconciliation (operator)" 200 GET /ops/reconciliation "$OP"
+check "books balanced" "$(jget data.balanced)" "true"
+check "escrow debits == credits" "$(jget data.escrowDebits)" "$(jget data.escrowCredits)"
+check "escrow credit total == cleared net" "$(jget data.totals.escrowCreditETB)" "$(jget data.totals.clearedNetETB)"
+t "reconciliation as startup -> 403" 403 GET /ops/reconciliation "$OWNER"
+
 if [ -n "${FAIL_B:-}" ]; then
   echo "== Week 4: ledger failure rolls back (server at FAIL_B has MOCK_LEDGER_FAIL_RATE=1)"
   # O_DISP was marked arrived in the Week 3 section, so its mock OTP is in server memory
@@ -171,6 +276,14 @@ if [ -n "${FAIL_B:-}" ]; then
   t "failed ledger attempt still logged" 200 GET /orders/$O_DISP/lifecycle "$OP"
   check "ledger failure in audit" "$(jx data.handshakeAttempts 'd.map(a=>a.message).join("|")')" "Ledger transfer failed. Please try again."
   t "retry with ledger up -> 200 cleared" 200 POST /orders/$O_DISP/confirm-delivery "$OWNER" "{\"otp\":\"$DOTP\"}"
+fi
+if [ "${DEMO_MISMATCH:-}" = "1" ]; then
+  echo "== Week 5: reconciliation detects deliberate mismatches (DEMO_MISMATCH=1; re-seed afterwards)"
+  npx tsx scripts/create-demo-mismatches.js > /dev/null
+  t "reconciliation after breaking the books" 200 GET /ops/reconciliation "$OP"
+  check "books not balanced" "$(jget data.balanced)" "false"
+  check "mismatch types found" "$(jx data.mismatches '[...new Set(d.map(m=>m.type))].sort().join(",")')" \
+    "ORDER_CLEARED_WITHOUT_ESCROW_CREDIT,ORDER_CLEARED_WITHOUT_ESCROW_DEBIT,ORDER_CLEARED_WITHOUT_VOUCHER_SETTLEMENT,VOUCHER_COMMITTED_WITHOUT_ORDER"
 fi
 echo "NEW_ORDER=$NEW_ORDER"
 echo "TOTAL: $PASS passed, $FAIL failed"

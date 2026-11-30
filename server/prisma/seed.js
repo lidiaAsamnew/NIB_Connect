@@ -164,6 +164,7 @@ async function main() {
     waybillCode: "WB-20261026-8F3A21",
     otpSecureHash: hashOtp("123456"),
     otpExpiresAt: new Date(Date.now() + 10 * 60 * 1000),
+    otpIssuedAt: new Date(),
     dispatchedAt: new Date(),
     arrivedAt: new Date(),
   });
@@ -173,6 +174,7 @@ async function main() {
     waybillCode: "WB-20261026-E0E0E0",
     otpSecureHash: hashOtp("654321"),
     otpExpiresAt: new Date(Date.now() - 60 * 1000),
+    otpIssuedAt: new Date(Date.now() - 11 * 60 * 1000),
     dispatchedAt: new Date(Date.now() - 2 * 60 * 60 * 1000),
     arrivedAt: new Date(Date.now() - 11 * 60 * 1000),
   });
@@ -200,6 +202,71 @@ async function main() {
         amount: cleared.netAmountToPay,
         reference: `NIB-SEED-${cleared.id.slice(0, 6).toUpperCase()}`,
         description: "Supplier settlement credit after delivery handshake.",
+      },
+    ],
+  });
+
+  // A second beneficiary in another sector/region with an older cleared order, so the
+  // EU reports (weekly stream, sector/region summaries) show more than one row.
+  const startup2User = await prisma.user.create({
+    data: {
+      phoneNumber: "+251900000005",
+      email: "startup2@test.com",
+      fullName: "Selam Haile",
+      role: "WOMEN_STARTUP_OWNER",
+      startupProfile: {
+        create: { businessName: "Selam Bakery", sector: "Food Processing", region: "Oromia" },
+      },
+    },
+    include: { startupProfile: true },
+  });
+  const twoWeeksAgo = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000);
+  const voucherS2 = await prisma.voucher.create({
+    data: {
+      startupId: startup2User.startupProfile.id,
+      amount: D(30000),
+      status: "REDEEMED_AND_SETTLED",
+      allocatedById: operator.id,
+      expiresAt: new Date("2026-12-31T23:59:59.000Z"),
+    },
+  });
+  const s2Totals = calculateOrderTotals([{ unitPrice: steel.price, quantity: 10 }], supplier.discountRate);
+  const clearedS2 = await prisma.order.create({
+    data: {
+      startupId: startup2User.startupProfile.id,
+      supplierId: supplier.id,
+      voucherId: voucherS2.id,
+      ...s2Totals,
+      status: "VERIFIED_AND_CLEARED",
+      waybillCode: "WB-20261116-BBBBBB",
+      createdAt: twoWeeksAgo,
+      dispatchedAt: twoWeeksAgo,
+      arrivedAt: twoWeeksAgo,
+      clearedAt: twoWeeksAgo,
+      items: {
+        create: [{ productId: steel.id, quantity: 10, unitPrice: steel.price, lineTotal: D(steel.price).times(10) }],
+      },
+    },
+  });
+  await prisma.escrowTransaction.createMany({
+    data: [
+      {
+        orderId: clearedS2.id,
+        voucherId: voucherS2.id,
+        direction: "DEBIT",
+        amount: clearedS2.netAmountToPay,
+        reference: `ESC-DBT-${clearedS2.id}`,
+        description: "Escrow debit from beneficiary voucher commitment.",
+        createdAt: twoWeeksAgo,
+      },
+      {
+        orderId: clearedS2.id,
+        voucherId: voucherS2.id,
+        direction: "CREDIT",
+        amount: clearedS2.netAmountToPay,
+        reference: `NIB-SEED-${clearedS2.id.slice(0, 6).toUpperCase()}`,
+        description: "Supplier settlement credit after delivery handshake.",
+        createdAt: twoWeeksAgo,
       },
     ],
   });
