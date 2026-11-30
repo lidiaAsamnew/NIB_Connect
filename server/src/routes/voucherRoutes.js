@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { authenticate, requireRole } from "../middleware/devAuth.js";
+import { authenticate, requireRole } from "../middleware/auth.js";
 import {
   allocateVoucher,
   getAllVouchers,

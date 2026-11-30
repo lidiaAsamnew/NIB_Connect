@@ -68,6 +68,25 @@ async function main() {
     include: { supplierProfile: true },
   });
 
+  // A second supplier, used to test "an order from another supplier cannot be dispatched"
+  await prisma.user.create({
+    data: {
+      phoneNumber: "+251900000004",
+      email: "supplier2@test.com",
+      fullName: "Hana Girma",
+      role: "TIER1_SUPPLIER",
+      supplierProfile: {
+        create: {
+          companyName: "Hana Textile Wholesale",
+          tinNumber: "TIN0005678",
+          discountRate: D(5),
+          bankAccountNumber: "1000987654321",
+          isVerified: true,
+        },
+      },
+    },
+  });
+
   const startup = startupUser.startupProfile;
   const supplier = supplierUser.supplierProfile;
 
@@ -96,6 +115,7 @@ async function main() {
 
   await makeVoucher("ALLOCATED"); // free to use
   const voucherForPlaced = await makeVoucher("COMMITTED_TO_ORDER");
+  const voucherForDispatched = await makeVoucher("COMMITTED_TO_ORDER");
   const voucherForPending = await makeVoucher("COMMITTED_TO_ORDER");
   const voucherForCleared = await makeVoucher("REDEEMED_AND_SETTLED");
 
@@ -131,6 +151,12 @@ async function main() {
 
   // Order 1: PLACED
   await makeOrder(voucherForPlaced, "PLACED");
+
+  // Order 1b: DISPATCHED_IN_TRANSIT (ready to be marked arrived)
+  await makeOrder(voucherForDispatched, "DISPATCHED_IN_TRANSIT", {
+    waybillCode: "WB-20261026-D15A7C",
+    dispatchedAt: new Date(),
+  });
 
   // Order 2: DELIVERED_PENDING_HANDSHAKE (test OTP is 123456, stored only as a hash)
   await makeOrder(voucherForPending, "DELIVERED_PENDING_HANDSHAKE", {
