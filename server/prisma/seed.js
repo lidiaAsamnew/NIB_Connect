@@ -117,6 +117,7 @@ async function main() {
   const voucherForPlaced = await makeVoucher("COMMITTED_TO_ORDER");
   const voucherForDispatched = await makeVoucher("COMMITTED_TO_ORDER");
   const voucherForPending = await makeVoucher("COMMITTED_TO_ORDER");
+  const voucherForExpired = await makeVoucher("COMMITTED_TO_ORDER");
   const voucherForCleared = await makeVoucher("REDEEMED_AND_SETTLED");
 
   // Helper: build an order with 2 cement + 4 steel (gross 4000, discount 400, net 3600)
@@ -167,6 +168,15 @@ async function main() {
     arrivedAt: new Date(),
   });
 
+  // Order 2b: DELIVERED_PENDING_HANDSHAKE with an EXPIRED OTP (654321), to test expiry
+  await makeOrder(voucherForExpired, "DELIVERED_PENDING_HANDSHAKE", {
+    waybillCode: "WB-20261026-E0E0E0",
+    otpSecureHash: hashOtp("654321"),
+    otpExpiresAt: new Date(Date.now() - 60 * 1000),
+    dispatchedAt: new Date(Date.now() - 2 * 60 * 60 * 1000),
+    arrivedAt: new Date(Date.now() - 11 * 60 * 1000),
+  });
+
   // Order 3: VERIFIED_AND_CLEARED, with its escrow transactions
   const cleared = await makeOrder(voucherForCleared, "VERIFIED_AND_CLEARED", {
     waybillCode: "WB-20261020-AAAAAA",
@@ -194,7 +204,7 @@ async function main() {
     ],
   });
 
-  console.log("Seed complete. Test OTP for the pending order: 123456");
+  console.log("Seed complete. Test OTPs: pending order 123456 (valid 10 min), expired order 654321.");
 }
 
 main()

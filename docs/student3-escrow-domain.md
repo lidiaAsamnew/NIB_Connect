@@ -198,3 +198,141 @@ middleware does not load.
 - React: `/internal/order-lifecycle`, reusable `OrderTimeline`, `useOrderLifecycle`, `orderLifecycleService`
 - Seed: adds a `DISPATCHED_IN_TRANSIT` order and a second supplier for testing
 - Tests: `docs/student3-week3-tests.md`, Postman: `server/postman/NIB-Connect-Student3.postman_collection.json`
+
+---
+
+# Week 4: Cryptographic Handshake Gateway and Mock NIB Ledger Clearing
+
+## What happens when the beneficiary submits the OTP
+`processDeliveryHandshake(orderId, otp, ip, userId, options)` in
+`server/src/services/clearingGateway.js` runs ONE Prisma transaction:
+
+1. Load the order. If `expectedStartupId` is given, the order must belong to that beneficiary (`403`).
+2. **Replay protection:** `VERIFIED_AND_CLEARED` → `409 Order has already been verified and cleared.`
+3. Status must be `DELIVERED_PENDING_HANDSHAKE` (`409 Order is not ready for delivery handshake.`).
+4. **Brute-force lock:** after `OTP_MAX_FAILED_ATTEMPTS` (default 5) wrong OTPs → `429`.
+5. OTP must be 6 digits (`400`).
+6. **Expiry** is checked *before* the hash, so an expired OTP is never confirmed as correct (`400 OTP expired.`).
+7. SHA-256 of the submitted OTP is compared with `otpSecureHash` in constant time (`400 Invalid OTP. Please try again.`).
+8. **Duplicate settlement guard:** an existing successful CREDIT → `409 Duplicate settlement prevented.`
+9. Conditional updates: order `DELIVERED_PENDING_HANDSHAKE → VERIFIED_AND_CLEARED` (+`clearedAt`),
+   voucher `COMMITTED_TO_ORDER → REDEEMED_AND_SETTLED`. If a parallel request got there first, `count = 0` → `409`.
+10. Call the **mock NIB ledger**. Failure → `502 Ledger transfer failed. Please try again.`
+11. Write two escrow rows: DEBIT `ESC-DBT-<orderId>` and CREDIT `<nibReferenceId>` (both `reference` values are unique).
+12. Write a successful `DeliveryHandshake` row and return the receipt.
+
+If **any** step fails, the whole transaction rolls back: the order stays
+`DELIVERED_PENDING_HANDSHAKE`, the voucher stays `COMMITTED_TO_ORDER`, and no escrow row exists.
+
+## Audit of every attempt
+Successful attempts are recorded inside the transaction. Failed attempts (wrong OTP, expired, replay,
+locked, ledger failure, wrong user) are recorded **after** the rollback in a separate write, because a row
+written inside a rolled-back transaction disappears with it. Each `DeliveryHandshake` row stores
+`orderId, submittedByUserId, phoneNumber, otpHash (SHA-256, never the plain OTP), ipAddress, success, message, attemptedAt`.
+Suspicious cases (brute force, replay, someone else's order) are also reported through
+`services/handshakeSecurityHook.js` for Student 4's security events.
+
+## How double settlement is made impossible (four layers)
+1. Status guard + conditional `updateMany ... where status = DELIVERED_PENDING_HANDSHAKE`
+2. Explicit "existing CREDIT" check inside the transaction
+3. Unique `EscrowTransaction.reference` (`ESC-DBT-<orderId>` can exist only once)
+4. The mock ledger is idempotent: the same order always gets the same NIB reference
+
+Tested: 5 simultaneous correct OTP submissions → exactly one `200`, four `409`, one DEBIT and one CREDIT.
+
+## Mock NIB ledger (`services/nibLedgerService.js`)
+`executeNibLedgerClearing({ destinationAccount, clearingValueETB, referenceToken })` returns
+`{ success: true, nibReferenceId: "NIB-<timestamp>-<id>", ... }` or `{ success: false, message }`.
+`MOCK_LEDGER_FAIL_RATE` (0–1, default 0) makes new clearings fail, to test rollback.
+`maskAccountNumber("1000123456789")` → `****6789`: bank accounts are never sent to the frontend in full.
+
+## Week 4 API endpoints
+
+| Method | Endpoint | Who | Purpose |
+|---|---|---|---|
+| POST | `/api/orders/:id/confirm-delivery` | beneficiary owner (operator only outside production) | Submit `{ "otp": "123456" }` |
+| GET | `/api/orders/:id/clearing-receipt` | owner startup, owner supplier, operator, EU | Receipt of a cleared order |
+| GET | `/api/escrow/transactions` | operator/EU: all · supplier: own CREDITs · startup: own DEBITs | `?direction=&orderId=&page=&limit=` |
+| GET | `/api/escrow/transactions/:orderId` | same rules, order must be theirs | Escrow rows of one order |
+| GET | `/api/escrow/clearing-overview` | operator, EU | Awaiting handshake + recently cleared |
+| GET | `/api/escrow/monitor-summary` | operator, EU (now requires login) | Counts per status |
+
+Success response of `confirm-delivery`:
+```json
+{
+  "success": true,
+  "message": "Delivery handshake verified. Escrow cleared.",
+  "data": {
+    "orderId": "order-uuid",
+    "status": "VERIFIED_AND_CLEARED",
+    "voucherStatus": "REDEEMED_AND_SETTLED",
+    "clearingReference": "NIB-1796062456018-8DB74F1B0B",
+    "settledAmount": "1800.00",
+    "clearedAt": "2026-11-30T18:14:16.000Z"
+  }
+}
+```
+
+| Failure | HTTP | message |
+|---|---|---|
+| wrong OTP | 400 | `Invalid OTP. Please try again.` |
+| not 6 digits | 400 | `OTP must be exactly 6 digits.` |
+| expired | 400 | `OTP expired.` |
+| replay / already cleared | 409 | `Order has already been verified and cleared.` |
+| wrong status | 409 | `Order is not ready for delivery handshake.` |
+| not your order | 403 | `You can only confirm delivery of your own order.` |
+| too many wrong OTPs | 429 | `Too many failed OTP attempts. Contact NIB operations.` |
+| ledger down | 502 | `Ledger transfer failed. Please try again.` |
+
+## Internal React page: `/internal/clearing-monitor`
+Orders awaiting handshake (OTP expiry, failed tries), confirm delivery with the OTP, a dev-only
+"Show mock OTP" box (not in production builds), the clearing receipt, recently cleared orders and recent
+escrow transactions.
+
+## Viva: "How does the system prevent a supplier from being paid before the beneficiary confirms delivery?"
+The order stays `DELIVERED_PENDING_HANDSHAKE` until the beneficiary submits the correct OTP. The OTP is
+verified against its SHA-256 hash inside a Prisma transaction. Only after that does the system move the order
+to `VERIFIED_AND_CLEARED`, the voucher to `REDEEMED_AND_SETTLED`, call the mock NIB ledger and create the
+escrow DEBIT/CREDIT. If any step fails the transaction rolls back, so the supplier cannot be paid early or twice.
+
+## For teammates (Week 4 additions)
+
+**Student 1: beneficiary OTP screen**
+```jsx
+import ConfirmDeliveryForm from "../../components/ConfirmDeliveryForm";
+import ClearingReceipt from "../../components/ClearingReceipt";
+import { clearingService } from "../../services/clearingService";
+
+<ConfirmDeliveryForm orderId={order.id} onCleared={async (result) => {
+  setReceipt(await clearingService.getClearingReceipt(result.orderId));
+}} />
+<ClearingReceipt receipt={receipt} />
+```
+
+**Student 2: supplier settlements:** `clearingService.listEscrowTransactions()` (the server returns only that
+supplier's CREDITs) + `<EscrowTransactionsTable transactions={rows} />`, or call
+`GET /api/escrow/transactions` from the backend.
+
+**Student 4: security events:** replace the body of `reportHandshakeSecurityEvent` in
+`server/src/services/handshakeSecurityHook.js` with your `recordSecurityEvent(...)`; the event types already
+match your dashboard (`SUSPICIOUS_OTP_ATTEMPT`, `OTP_BRUTE_FORCE_SUSPECTED`). Failed attempts are in `DeliveryHandshake`.
+
+**Student 5: compliance:** escrow rows are in `EscrowTransaction` (DEBIT/CREDIT, `amount`, `reference`);
+operators and EU officers can read them all through `GET /api/escrow/transactions`.
+
+### New environment variables
+| Variable | Default | Purpose |
+|---|---|---|
+| `MOCK_LEDGER_FAIL_RATE` | `0` | Fraction of new ledger clearings that fail (testing rollback). Keep `0` for demos |
+| `OTP_MAX_FAILED_ATTEMPTS` | `5` | Wrong OTPs allowed per order before the handshake is locked |
+
+### Known limitation (to fix in Week 5)
+An order locked by too many wrong OTPs, or whose OTP expired, stays `DELIVERED_PENDING_HANDSHAKE`.
+Week 5's operator `retry-clearing` endpoint will add OTP regeneration for these.
+
+## Week 4 deliverables
+- `services/clearingGateway.js` (complete), `services/nibLedgerService.js`, `services/handshakeSecurityHook.js`
+- `controllers/clearingController.js`, routes in `orderRoutes.js` / `escrowRoutes.js`
+- React: `/internal/clearing-monitor`, reusable `ConfirmDeliveryForm`, `ClearingReceipt`, `EscrowTransactionsTable`, `clearingService`
+- Seed: adds an order with an expired OTP (`654321`)
+- Tests: `docs/student3-week4-tests.md`; Postman collection updated

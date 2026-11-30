@@ -2,6 +2,7 @@ import { Router } from "express";
 import { authenticate, requireRole } from "../middleware/auth.js";
 import { placeOrder, getOrderById } from "../controllers/orderController.js";
 import { getOrderLifecycle } from "../controllers/lifecycleController.js";
+import { confirmDelivery, getClearingReceipt } from "../controllers/clearingController.js";
 
 const router = Router();
 
@@ -9,6 +10,17 @@ const ORDER_VIEWERS = ["WOMEN_STARTUP_OWNER", "TIER1_SUPPLIER", "NIB_SYSTEM_OPER
 
 // Only startup owners can place orders
 router.post("/", authenticate, requireRole("WOMEN_STARTUP_OWNER"), placeOrder);
+
+// Delivery handshake: the beneficiary submits the OTP. (Operator allowed outside production, for testing.)
+router.post(
+  "/:id/confirm-delivery",
+  authenticate,
+  requireRole("WOMEN_STARTUP_OWNER", "NIB_SYSTEM_OPERATOR"),
+  confirmDelivery
+);
+
+// Receipt of a cleared order (bank account masked)
+router.get("/:id/clearing-receipt", authenticate, requireRole(...ORDER_VIEWERS), getClearingReceipt);
 
 // Order timeline
 router.get("/:id/lifecycle", authenticate, requireRole(...ORDER_VIEWERS), getOrderLifecycle);
