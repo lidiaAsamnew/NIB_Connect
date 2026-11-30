@@ -5,28 +5,9 @@ import { generateWaybillCode } from "../utils/waybill.js";
 import { sendMockOtpSms } from "./otpDeliveryService.js";
 import { recordEscrowAuditEvent } from "./escrowAuditHook.js";
 
-// The only allowed moves for an order
-export const allowedTransitions = {
-  PLACED: ["DISPATCHED_IN_TRANSIT", "CANCELLED"],
-  DISPATCHED_IN_TRANSIT: ["DELIVERED_PENDING_HANDSHAKE", "CANCELLED"],
-  DELIVERED_PENDING_HANDSHAKE: ["VERIFIED_AND_CLEARED"],
-  VERIFIED_AND_CLEARED: [],
-  CANCELLED: [],
-};
-
-// Throws a clear error if the move is not allowed
-export function assertValidTransition(currentStatus, nextStatus) {
-  const allowed = allowedTransitions[currentStatus];
-  if (!allowed) {
-    throw new AppError(`Unknown order status: ${currentStatus}.`, 400);
-  }
-  if (!allowed.includes(nextStatus)) {
-    throw new AppError(
-      `Invalid status change: an order cannot move from ${currentStatus} to ${nextStatus}.`,
-      409
-    );
-  }
-}
+// The state machine lives in utils/orderStateMachine.js (pure, unit-tested); re-exported here
+import { allowedTransitions, assertValidTransition } from "../utils/orderStateMachine.js";
+export { allowedTransitions, assertValidTransition };
 
 // Never includes the OTP or its hash
 function summarizeOrder(order) {

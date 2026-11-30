@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Student 3 smoke tests for Weeks 1-5 (voucher, order, workflow, lifecycle, handshake, escrow,
-# cancellation, retry-clearing, reconciliation, EU reports).
+# Student 3 smoke tests for Weeks 1-6 (voucher, order, workflow, lifecycle, handshake, escrow,
+# cancellation, retry-clearing, reconciliation, EU reports, race conditions, data leaks).
 # Uses the TEMPORARY x-user-id dev login, so run the server WITHOUT NODE_ENV=production.
 #
 #   cd server
@@ -256,6 +256,58 @@ check "books balanced" "$(jget data.balanced)" "true"
 check "escrow debits == credits" "$(jget data.escrowDebits)" "$(jget data.escrowCredits)"
 check "escrow credit total == cleared net" "$(jget data.totals.escrowCreditETB)" "$(jget data.totals.clearedNetETB)"
 t "reconciliation as startup -> 403" 403 GET /ops/reconciliation "$OWNER"
+
+echo "== Week 6: race conditions"
+t "allocate voucher for order race" 201 POST /vouchers/allocate "$OP" "{\"startupId\":\"$STARTUP\",\"amount\":99999999}"
+RV=$(jget data.id)
+for i in 1 2 3 4 5; do
+  curl -s -o /dev/null -w "%{http_code}\n" -X POST "$B/orders" -H "x-user-id: $OWNER" -H "Content-Type: application/json" \
+    -d "{\"voucherId\":\"$RV\",\"items\":[{\"productId\":\"$P_CEMENT\",\"quantity\":1}]}" > /tmp/ord_$i.txt &
+done
+wait
+OC=$(cat /tmp/ord_*.txt | sort | tr '\n' ' '); rm -f /tmp/ord_*.txt
+check "5 simultaneous orders on one voucher: one 201, rest 409" "$(echo $OC | tr ' ' '\n' | grep -c '^201$')/$(echo $OC | tr ' ' '\n' | grep -c '^409$')" "1/4"
+t "orders using the race voucher" 200 GET "/dev/tester-data" ""
+RO=$(jx data.orders 'd.filter(o=>o.status==="PLACED").map(o=>o.id)[0]')
+for i in 1 2 3 4; do
+  curl -s -o /tmp/dsp_$i.json -w "%{http_code}\n" -X POST "$B/workflow/orders/$RO/dispatch" -H "x-user-id: $SUP" > /tmp/dsp_$i.txt &
+done
+wait
+DC=$(cat /tmp/dsp_*.txt | sort | tr '\n' ' ')
+WB=$(cat /tmp/dsp_*.json | grep -o 'WB-[0-9]*-[0-9A-F]*' | sort -u | wc -l | tr -d ' '); rm -f /tmp/dsp_*
+check "4 simultaneous dispatch clicks: one 200, rest 409" "$(echo $DC | tr ' ' '\n' | grep -c '^200$')/$(echo $DC | tr ' ' '\n' | grep -c '^409$')" "1/3"
+check "only one waybill issued" "$WB" "1"
+
+echo "== Week 6: EU compliance officer is read-only"
+t "EU: reports" 200 GET /reports/weekly-allocation-stream "$EU"
+t "EU: reconciliation" 200 GET /ops/reconciliation "$EU"
+t "EU: all escrow transactions" 200 GET /escrow/transactions "$EU"
+t "EU: monitor summary" 200 GET /escrow/monitor-summary "$EU"
+t "EU: list vouchers" 200 GET /vouchers "$EU"
+t "EU: order lifecycle" 200 GET /orders/$NEW_ORDER/lifecycle "$EU"
+t "EU cannot allocate vouchers -> 403" 403 POST /vouchers/allocate "$EU" "{\"startupId\":\"$STARTUP\",\"amount\":100}"
+t "EU cannot place orders -> 403" 403 POST /orders "$EU" "{\"voucherId\":\"$RV\",\"items\":[]}"
+t "EU cannot dispatch -> 403" 403 POST /workflow/orders/$RO/dispatch "$EU"
+t "EU cannot confirm delivery -> 403" 403 POST /orders/$O_PEND/confirm-delivery "$EU" '{"otp":"123456"}'
+t "EU cannot cancel -> 403" 403 POST /orders/$RO/cancel "$EU" '{"reason":"read only"}'
+t "EU cannot retry clearing -> 403" 403 POST /ops/orders/$O_PEND/retry-clearing "$EU"
+t "EU cannot read dev mock OTP -> 403" 403 GET /dev/orders/$O_PEND/mock-otp "$EU"
+
+echo "== Week 6: no sensitive data in API responses"
+LEAKS=0; SCANNED=0
+for spec in \
+  "GET /orders/$NEW_ORDER $OP" "GET /orders/$NEW_ORDER/lifecycle $OP" "GET /orders/$NEW_ORDER/clearing-receipt $OP" \
+  "GET /orders/$O_PEND $OP" "GET /orders/$O_PEND/lifecycle $OP" \
+  "GET /escrow/transactions $OP" "GET /escrow/transactions/$NEW_ORDER $OP" "GET /escrow/monitor-summary $OP" \
+  "GET /escrow/clearing-overview $OP" "GET /ops/reconciliation $OP" "GET /vouchers $OP" "GET /vouchers/me $OWNER" \
+  "GET /reports/sector-summary $OP" "GET /dev/tester-data -" \
+  "GET /escrow/transactions $SUP" "GET /orders/$NEW_ORDER/clearing-receipt $SUP"; do
+  set -- $spec; U=$3; [ "$U" = "-" ] && U=""
+  curl -s -o /tmp/r.json -X "$1" "$B$2" ${U:+-H "x-user-id: $U"}
+  SCANNED=$((SCANNED+1))
+  if grep -qiE 'otpSecureHash|otpHash|1000123456789|1000987654321' /tmp/r.json; then LEAKS=$((LEAKS+1)); echo "LEAK in $1 $2"; fi
+done
+check "responses scanned with no OTP hash or full bank account ($SCANNED endpoints)" "$LEAKS" "0"
 
 if [ -n "${FAIL_B:-}" ]; then
   echo "== Week 4: ledger failure rolls back (server at FAIL_B has MOCK_LEDGER_FAIL_RATE=1)"

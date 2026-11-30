@@ -4,6 +4,16 @@ import { PrismaClient, Prisma } from "../generated/prisma/client";
 import { hashOtp } from "../src/utils/otp.js";
 import { calculateOrderTotals } from "../src/utils/money.js";
 
+// The seed DELETES all data before inserting test data. Never let that happen to a live
+// database by accident: in production it only runs with ALLOW_SEED_RESET=true.
+if (process.env.NODE_ENV === "production" && process.env.ALLOW_SEED_RESET !== "true") {
+  console.error(
+    "Refusing to seed: NODE_ENV=production and the seed deletes ALL data. " +
+      "Set ALLOW_SEED_RESET=true only for a fresh demo database."
+  );
+  process.exit(1);
+}
+
 const adapter = new PrismaMariaDb(process.env.DATABASE_URL);
 const prisma = new PrismaClient({ adapter });
 const D = (n) => new Prisma.Decimal(n);
@@ -27,6 +37,16 @@ async function main() {
       email: "operator@nib.test",
       fullName: "Abebe Kebede",
       role: "NIB_SYSTEM_OPERATOR",
+    },
+  });
+
+  // 1 EU Compliance Officer (read-only reporting access)
+  await prisma.user.create({
+    data: {
+      phoneNumber: "+251900000006",
+      email: "eu.officer@test.com",
+      fullName: "Elena Weber",
+      role: "EU_COMPLIANCE_OFFICER",
     },
   });
 

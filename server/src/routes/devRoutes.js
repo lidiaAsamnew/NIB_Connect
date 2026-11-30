@@ -23,6 +23,7 @@ router.get("/tester-data", async (req, res, next) => {
           fullName: true,
           role: true,
           startupProfile: { select: { id: true, businessName: true } },
+          supplierProfile: { select: { id: true, companyName: true } },
         },
         orderBy: { fullName: "asc" },
       }),
