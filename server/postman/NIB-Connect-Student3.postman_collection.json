@@ -1,0 +1,2376 @@
+{
+  "info": {
+    "name": "NIB-Connect Student 3 - Escrow & Order Workflow",
+    "description": "Student 3 endpoints for Weeks 1-5. Run top to bottom: the 'Allocate voucher' and 'Place order' requests save voucherId/orderId for the following requests.\n\nFill the collection variables with seeded IDs: `cd server && npx tsx scripts/print-test-ids.js` (OP=operatorId, OWNER=startupOwnerId, SUP=supplierUserId, SUP2=supplier2UserId, STARTUP=startupId, P_CEMENT=productId).\n\nAuth: temporary `x-user-id` header until Student 4's JWT is merged.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Health & Monitor",
+      "item": [
+        {
+          "name": "Health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Escrow monitor summary (operator)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{operatorId}}",
+                "description": "TEMPORARY dev login. Replace with 'Authorization: Bearer {{token}}' once Student 4's JWT is merged."
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/escrow/monitor-summary",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "escrow",
+                "monitor-summary"
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Vouchers (Week 2)",
+      "item": [
+        {
+          "name": "Allocate voucher (operator)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{operatorId}}",
+                "description": "TEMPORARY dev login. Replace with 'Authorization: Bearer {{token}}' once Student 4's JWT is merged."
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/vouchers/allocate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "vouchers",
+                "allocate"
+              ]
+            },
+            "description": "Only NIB_SYSTEM_OPERATOR. Voucher starts as ALLOCATED.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"startupId\": \"{{startupId}}\",\n  \"amount\": 50000.0,\n  \"expiresAt\": \"2026-12-31T23:59:59.000Z\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Voucher allocated successfully.\",\n  \"data\": {\n    \"id\": \"voucher-uuid\",\n    \"startupId\": \"startup-uuid\",\n    \"amount\": \"50000.00\",\n    \"status\": \"ALLOCATED\",\n    \"expiresAt\": \"2026-12-31T23:59:59.000Z\"\n  }\n}"
+            },
+            {
+              "name": "Not an operator",
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"message\": \"You do not have permission to perform this action.\"\n}"
+            },
+            {
+              "name": "Amount zero",
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"message\": \"amount must be greater than zero.\"\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) pm.collectionVariables.set(\"voucherId\", pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Allocate voucher as startup (expect 403)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{startupOwnerId}}",
+                "description": "TEMPORARY dev login. Replace with 'Authorization: Bearer {{token}}' once Student 4's JWT is merged."
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/vouchers/allocate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "vouchers",
+                "allocate"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"startupId\": \"{{startupId}}\",\n  \"amount\": 5000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List vouchers (operator / EU officer)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{operatorId}}",
+                "description": "TEMPORARY dev login. Replace with 'Authorization: Bearer {{token}}' once Student 4's JWT is merged."
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/vouchers?status=ALLOCATED&page=1&limit=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "vouchers?status=ALLOCATED&page=1&limit=10"
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "My vouchers (startup owner)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{startupOwnerId}}",
+                "description": "TEMPORARY dev login. Replace with 'Authorization: Bearer {{token}}' once Student 4's JWT is merged."
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/vouchers/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "vouchers",
+                "me"
+              ]
+            },
+            "description": ""
+          },
+          "response": [
+            {
+              "name": "Not logged in",
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Not authenticated. Send the x-user-id header (temporary dev login).\"\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Voucher by id (owner)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{startupOwnerId}}",
+                "description": "TEMPORARY dev login. Replace with 'Authorization: Bearer {{token}}' once Student 4's JWT is merged."
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/vouchers/{{voucherId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "vouchers",
+                "{{voucherId}}"
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Voucher by id as supplier (expect 403)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{supplierUserId}}",
+                "description": "TEMPORARY dev login. Replace with 'Authorization: Bearer {{token}}' once Student 4's JWT is merged."
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/vouchers/{{voucherId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "vouchers",
+                "{{voucherId}}"
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Orders (Week 2)",
+      "item": [
+        {
+          "name": "Place order (startup owner)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{startupOwnerId}}",
+                "description": "TEMPORARY dev login. Replace with 'Authorization: Bearer {{token}}' once Student 4's JWT is merged."
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "description": "Runs in one Prisma transaction: order + items + stock decrement + voucher COMMITTED_TO_ORDER.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"voucherId\": \"{{voucherId}}\",\n  \"items\": [\n    {\n      \"productId\": \"{{productId}}\",\n      \"quantity\": 2\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Order placed successfully.\",\n  \"data\": {\n    \"id\": \"order-uuid\",\n    \"status\": \"PLACED\",\n    \"grossAmount\": \"2000.00\",\n    \"discountApplied\": \"200.00\",\n    \"netAmountToPay\": \"1800.00\"\n  }\n}"
+            },
+            {
+              "name": "Insufficient voucher",
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Voucher balance is insufficient for this order.\"\n}"
+            },
+            {
+              "name": "Out of stock",
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Insufficient stock for \\\"Cement 50kg\\\".\"\n}"
+            },
+            {
+              "name": "Voucher already committed",
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Voucher is not available. Only ALLOCATED vouchers can be used.\"\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) pm.collectionVariables.set(\"orderId\", pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get order",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{startupOwnerId}}",
+                "description": "TEMPORARY dev login. Replace with 'Authorization: Bearer {{token}}' once Student 4's JWT is merged."
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders/{{orderId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders",
+                "{{orderId}}"
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get order as other supplier (expect 403)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{supplier2UserId}}",
+                "description": "TEMPORARY dev login. Replace with 'Authorization: Bearer {{token}}' once Student 4's JWT is merged."
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders/{{orderId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders",
+                "{{orderId}}"
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Workflow (Week 3)",
+      "item": [
+        {
+          "name": "Dispatch order (supplier)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{supplierUserId}}",
+                "description": "TEMPORARY dev login. Replace with 'Authorization: Bearer {{token}}' once Student 4's JWT is merged."
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/workflow/orders/{{orderId}}/dispatch",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "workflow",
+                "orders",
+                "{{orderId}}",
+                "dispatch"
+              ]
+            },
+            "description": "PLACED -> DISPATCHED_IN_TRANSIT. Generates a unique waybill code."
+          },
+          "response": [
+            {
+              "name": "Success",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Order dispatched.\",\n  \"data\": {\n    \"id\": \"order-uuid\",\n    \"status\": \"DISPATCHED_IN_TRANSIT\",\n    \"waybillCode\": \"WB-20261130-2B2A77\",\n    \"dispatchedAt\": \"2026-11-30T17:53:10.000Z\"\n  }\n}"
+            },
+            {
+              "name": "Not PLACED",
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Only orders with status PLACED can be dispatched.\"\n}"
+            },
+            {
+              "name": "Wrong supplier",
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"message\": \"This order does not belong to your supplier account.\"\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Dispatch again (expect 409)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{supplierUserId}}",
+                "description": "TEMPORARY dev login. Replace with 'Authorization: Bearer {{token}}' once Student 4's JWT is merged."
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/workflow/orders/{{orderId}}/dispatch",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "workflow",
+                "orders",
+                "{{orderId}}",
+                "dispatch"
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mark arrived (supplier)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{supplierUserId}}",
+                "description": "TEMPORARY dev login. Replace with 'Authorization: Bearer {{token}}' once Student 4's JWT is merged."
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/workflow/orders/{{orderId}}/mark-arrived",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "workflow",
+                "orders",
+                "{{orderId}}",
+                "mark-arrived"
+              ]
+            },
+            "description": "DISPATCHED_IN_TRANSIT -> DELIVERED_PENDING_HANDSHAKE. Stores only the SHA-256 hash of a 6-digit OTP."
+          },
+          "response": [
+            {
+              "name": "Success",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Order marked as arrived. OTP sent to the beneficiary.\",\n  \"data\": {\n    \"id\": \"order-uuid\",\n    \"status\": \"DELIVERED_PENDING_HANDSHAKE\",\n    \"arrivedAt\": \"2026-11-30T17:53:20.000Z\",\n    \"otpExpiresAt\": \"2026-11-30T18:03:20.000Z\"\n  }\n}"
+            },
+            {
+              "name": "Not DISPATCHED_IN_TRANSIT",
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Only orders with status DISPATCHED_IN_TRANSIT can be marked as arrived.\"\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mark arrived again (expect 409, OTP only once)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{supplierUserId}}",
+                "description": "TEMPORARY dev login. Replace with 'Authorization: Bearer {{token}}' once Student 4's JWT is merged."
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/workflow/orders/{{orderId}}/mark-arrived",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "workflow",
+                "orders",
+                "{{orderId}}",
+                "mark-arrived"
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Dispatch as wrong supplier (expect 403)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{supplier2UserId}}",
+                "description": "TEMPORARY dev login. Replace with 'Authorization: Bearer {{token}}' once Student 4's JWT is merged."
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/workflow/orders/{{orderId}}/dispatch",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "workflow",
+                "orders",
+                "{{orderId}}",
+                "dispatch"
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Lifecycle (Week 3)",
+      "item": [
+        {
+          "name": "Order lifecycle",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{startupOwnerId}}",
+                "description": "TEMPORARY dev login. Replace with 'Authorization: Bearer {{token}}' once Student 4's JWT is merged."
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders/{{orderId}}/lifecycle",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders",
+                "{{orderId}}",
+                "lifecycle"
+              ]
+            },
+            "description": "Never returns the OTP or its hash."
+          },
+          "response": [
+            {
+              "name": "Success",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"orderId\": \"order-uuid\",\n    \"currentStatus\": \"DELIVERED_PENDING_HANDSHAKE\",\n    \"waybillCode\": \"WB-20261130-2B2A77\",\n    \"otpExpiresAt\": \"2026-11-30T18:03:20.000Z\",\n    \"timeline\": [\n      {\n        \"status\": \"PLACED\",\n        \"at\": \"2026-11-30T17:53:00.000Z\"\n      },\n      {\n        \"status\": \"DISPATCHED_IN_TRANSIT\",\n        \"at\": \"2026-11-30T17:53:10.000Z\",\n        \"waybillCode\": \"WB-20261130-2B2A77\"\n      },\n      {\n        \"status\": \"DELIVERED_PENDING_HANDSHAKE\",\n        \"at\": \"2026-11-30T17:53:20.000Z\",\n        \"otpExpiresAt\": \"2026-11-30T18:03:20.000Z\",\n        \"otpExpired\": false\n      }\n    ],\n    \"handshakeAttempts\": []\n  }\n}"
+            },
+            {
+              "name": "Wrong supplier",
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"message\": \"You do not have access to this order.\"\n}"
+            },
+            {
+              "name": "Unknown order",
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Order not found.\"\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lifecycle as wrong supplier (expect 403)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{supplier2UserId}}",
+                "description": "TEMPORARY dev login. Replace with 'Authorization: Bearer {{token}}' once Student 4's JWT is merged."
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders/{{orderId}}/lifecycle",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders",
+                "{{orderId}}",
+                "lifecycle"
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Delivery Handshake & Escrow (Week 4)",
+      "item": [
+        {
+          "name": "DEV: get mock OTP for this order (saves {{otp}})",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{operatorId}}",
+                "description": "TEMPORARY dev login. Replace with 'Authorization: Bearer {{token}}' once Student 4's JWT is merged."
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/dev/orders/{{orderId}}/mock-otp",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dev",
+                "orders",
+                "{{orderId}}",
+                "mock-otp"
+              ]
+            },
+            "description": "Development only. Saves the OTP into the {{otp}} variable for the next requests."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) pm.collectionVariables.set(\"otp\", pm.response.json().data.otp);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Confirm delivery: wrong OTP (expect 400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{startupOwnerId}}",
+                "description": "TEMPORARY dev login. Replace with 'Authorization: Bearer {{token}}' once Student 4's JWT is merged."
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders/{{orderId}}/confirm-delivery",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders",
+                "{{orderId}}",
+                "confirm-delivery"
+              ]
+            },
+            "description": "Recorded as a failed DeliveryHandshake attempt.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"otp\": \"000000\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "Wrong OTP",
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Invalid OTP. Please try again.\"\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Confirm delivery: correct OTP (beneficiary)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{startupOwnerId}}",
+                "description": "TEMPORARY dev login. Replace with 'Authorization: Bearer {{token}}' once Student 4's JWT is merged."
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders/{{orderId}}/confirm-delivery",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders",
+                "{{orderId}}",
+                "confirm-delivery"
+              ]
+            },
+            "description": "Only the beneficiary who owns the order (operator allowed outside production for testing). One Prisma transaction: order VERIFIED_AND_CLEARED, voucher REDEEMED_AND_SETTLED, mock NIB ledger, escrow DEBIT+CREDIT.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"otp\": \"{{otp}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Delivery handshake verified. Escrow cleared.\",\n  \"data\": {\n    \"orderId\": \"order-uuid\",\n    \"status\": \"VERIFIED_AND_CLEARED\",\n    \"voucherStatus\": \"REDEEMED_AND_SETTLED\",\n    \"clearingReference\": \"NIB-1796062456018-8DB74F1B0B\",\n    \"settledAmount\": \"1800.00\",\n    \"clearedAt\": \"2026-11-30T18:14:16.000Z\"\n  }\n}"
+            },
+            {
+              "name": "Expired OTP",
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"message\": \"OTP expired.\"\n}"
+            },
+            {
+              "name": "Not ready",
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Order is not ready for delivery handshake.\"\n}"
+            },
+            {
+              "name": "Too many wrong OTPs",
+              "status": "Too Many Requests",
+              "code": 429,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Too many failed OTP attempts. Contact NIB operations.\"\n}"
+            },
+            {
+              "name": "Not your order",
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"message\": \"You can only confirm delivery of your own order.\"\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Confirm delivery again: replay (expect 409)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{startupOwnerId}}",
+                "description": "TEMPORARY dev login. Replace with 'Authorization: Bearer {{token}}' once Student 4's JWT is merged."
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders/{{orderId}}/confirm-delivery",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders",
+                "{{orderId}}",
+                "confirm-delivery"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"otp\": \"{{otp}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "Replay blocked",
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Order has already been verified and cleared.\"\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Clearing receipt",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{startupOwnerId}}",
+                "description": "TEMPORARY dev login. Replace with 'Authorization: Bearer {{token}}' once Student 4's JWT is merged."
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders/{{orderId}}/clearing-receipt",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders",
+                "{{orderId}}",
+                "clearing-receipt"
+              ]
+            },
+            "description": ""
+          },
+          "response": [
+            {
+              "name": "Success",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"orderId\": \"order-uuid\",\n    \"waybillCode\": \"WB-20261130-79F0B2\",\n    \"startupBusinessName\": \"Lidia Agro Supplies\",\n    \"supplierCompanyName\": \"Melat Construction Materials\",\n    \"supplierAccountMasked\": \"****6789\",\n    \"grossAmount\": \"2000.00\",\n    \"discountApplied\": \"200.00\",\n    \"netAmountCleared\": \"1800.00\",\n    \"voucherId\": \"voucher-uuid\",\n    \"voucherStatus\": \"REDEEMED_AND_SETTLED\",\n    \"orderStatus\": \"VERIFIED_AND_CLEARED\",\n    \"clearingReference\": \"NIB-1796062456018-8DB74F1B0B\",\n    \"clearedAt\": \"2026-11-30T18:14:16.000Z\"\n  }\n}"
+            },
+            {
+              "name": "Not cleared yet",
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Order has not been cleared yet (status: DELIVERED_PENDING_HANDSHAKE).\"\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Escrow transactions of order (operator)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{operatorId}}",
+                "description": "TEMPORARY dev login. Replace with 'Authorization: Bearer {{token}}' once Student 4's JWT is merged."
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/escrow/transactions/{{orderId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "escrow",
+                "transactions",
+                "{{orderId}}"
+              ]
+            },
+            "description": ""
+          },
+          "response": [
+            {
+              "name": "Success",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"data\": [\n    {\n      \"id\": \"txn-uuid\",\n      \"orderId\": \"order-uuid\",\n      \"direction\": \"DEBIT\",\n      \"amount\": \"1800.00\",\n      \"reference\": \"ESC-DBT-order-uuid\",\n      \"description\": \"Escrow debit from beneficiary voucher commitment.\",\n      \"status\": \"SUCCESS\",\n      \"createdAt\": \"2026-11-30T18:14:16.000Z\",\n      \"voucherId\": \"voucher-uuid\"\n    },\n    {\n      \"id\": \"txn-uuid-2\",\n      \"orderId\": \"order-uuid\",\n      \"direction\": \"CREDIT\",\n      \"amount\": \"1800.00\",\n      \"reference\": \"NIB-1796062456018-8DB74F1B0B\",\n      \"description\": \"Supplier settlement credit after delivery handshake.\",\n      \"status\": \"SUCCESS\",\n      \"createdAt\": \"2026-11-30T18:14:16.000Z\",\n      \"voucherId\": \"voucher-uuid\"\n    }\n  ]\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Escrow transactions (supplier: own CREDITs only)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{supplierUserId}}",
+                "description": "TEMPORARY dev login. Replace with 'Authorization: Bearer {{token}}' once Student 4's JWT is merged."
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/escrow/transactions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "escrow",
+                "transactions"
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Escrow transactions (startup: own DEBITs only)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{startupOwnerId}}",
+                "description": "TEMPORARY dev login. Replace with 'Authorization: Bearer {{token}}' once Student 4's JWT is merged."
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/escrow/transactions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "escrow",
+                "transactions"
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Escrow transactions (operator, filtered)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{operatorId}}",
+                "description": "TEMPORARY dev login. Replace with 'Authorization: Bearer {{token}}' once Student 4's JWT is merged."
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/escrow/transactions?direction=CREDIT&page=1&limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "escrow",
+                "transactions?direction=CREDIT&page=1&limit=20"
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Clearing overview (operator)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{operatorId}}",
+                "description": "TEMPORARY dev login. Replace with 'Authorization: Bearer {{token}}' once Student 4's JWT is merged."
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/escrow/clearing-overview",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "escrow",
+                "clearing-overview"
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Cancellation, Reconciliation & EU Reports (Week 5)",
+      "item": [
+        {
+          "name": "Allocate voucher for cancel test (saves {{cancelVoucherId}})",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{operatorId}}",
+                "description": "TEMPORARY dev login. Replace with 'Authorization: Bearer {{token}}' once Student 4's JWT is merged."
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/vouchers/allocate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "vouchers",
+                "allocate"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"startupId\": \"{{startupId}}\",\n  \"amount\": 50000.0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) pm.collectionVariables.set(\"cancelVoucherId\", pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Place order to cancel (saves {{cancelOrderId}})",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{startupOwnerId}}",
+                "description": "TEMPORARY dev login. Replace with 'Authorization: Bearer {{token}}' once Student 4's JWT is merged."
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"voucherId\": \"{{cancelVoucherId}}\",\n  \"items\": [\n    {\n      \"productId\": \"{{productId}}\",\n      \"quantity\": 3\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) pm.collectionVariables.set(\"cancelOrderId\", pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cancel order: no reason (expect 400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{startupOwnerId}}",
+                "description": "TEMPORARY dev login. Replace with 'Authorization: Bearer {{token}}' once Student 4's JWT is merged."
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders/{{cancelOrderId}}/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders",
+                "{{cancelOrderId}}",
+                "cancel"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "No reason",
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"message\": \"A cancellation reason of 3 to 500 characters is required.\"\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cancel order: wrong supplier (expect 403)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{supplier2UserId}}",
+                "description": "TEMPORARY dev login. Replace with 'Authorization: Bearer {{token}}' once Student 4's JWT is merged."
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders/{{cancelOrderId}}/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders",
+                "{{cancelOrderId}}",
+                "cancel"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Not mine\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cancel order (beneficiary)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{startupOwnerId}}",
+                "description": "TEMPORARY dev login. Replace with 'Authorization: Bearer {{token}}' once Student 4's JWT is merged."
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders/{{cancelOrderId}}/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders",
+                "{{cancelOrderId}}",
+                "cancel"
+              ]
+            },
+            "description": "Owner startup, the order's supplier, or operator. PLACED only. One transaction: order CANCELLED, voucher back to ALLOCATED (reusable), stock restored, reason stored.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Beneficiary changed order requirement.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Order cancelled. Voucher released and stock restored.\",\n  \"data\": {\n    \"orderId\": \"order-uuid\",\n    \"status\": \"CANCELLED\",\n    \"cancelReason\": \"Beneficiary changed order requirement.\",\n    \"cancelledAt\": \"2026-11-30T18:50:00.000Z\",\n    \"releasedVoucherId\": \"voucher-uuid\",\n    \"voucherStatus\": \"ALLOCATED\",\n    \"restoredStock\": [\n      {\n        \"productId\": \"product-uuid\",\n        \"quantity\": 3\n      }\n    ]\n  }\n}"
+            },
+            {
+              "name": "Not PLACED",
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Only orders with status PLACED can be cancelled.\"\n}"
+            },
+            {
+              "name": "Already cancelled",
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Order is already cancelled.\"\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cancel again (expect 409)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{startupOwnerId}}",
+                "description": "TEMPORARY dev login. Replace with 'Authorization: Bearer {{token}}' once Student 4's JWT is merged."
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders/{{cancelOrderId}}/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders",
+                "{{cancelOrderId}}",
+                "cancel"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Again\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Voucher is ALLOCATED again",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{startupOwnerId}}",
+                "description": "TEMPORARY dev login. Replace with 'Authorization: Bearer {{token}}' once Student 4's JWT is merged."
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/vouchers/{{cancelVoucherId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "vouchers",
+                "{{cancelVoucherId}}"
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Dispatch cancelled order (expect 409)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{supplierUserId}}",
+                "description": "TEMPORARY dev login. Replace with 'Authorization: Bearer {{token}}' once Student 4's JWT is merged."
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/workflow/orders/{{cancelOrderId}}/dispatch",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "workflow",
+                "orders",
+                "{{cancelOrderId}}",
+                "dispatch"
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Retry clearing on a cleared order (expect 409)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{operatorId}}",
+                "description": "TEMPORARY dev login. Replace with 'Authorization: Bearer {{token}}' once Student 4's JWT is merged."
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ops/orders/{{orderId}}/retry-clearing",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ops",
+                "orders",
+                "{{orderId}}",
+                "retry-clearing"
+              ]
+            },
+            "description": "Operator only. For orders stuck in DELIVERED_PENDING_HANDSHAKE (OTP expired or locked): issues a new OTP and resets the wrong-OTP counter. It never pays anyone by itself."
+          },
+          "response": [
+            {
+              "name": "Success (stuck order)",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"A new delivery OTP was sent to the beneficiary. Clearing will run when they confirm it.\",\n  \"data\": {\n    \"orderId\": \"order-uuid\",\n    \"status\": \"DELIVERED_PENDING_HANDSHAKE\",\n    \"otpIssuedAt\": \"2026-11-30T18:52:00.000Z\",\n    \"otpExpiresAt\": \"2026-11-30T19:02:00.000Z\"\n  }\n}"
+            },
+            {
+              "name": "Already settled",
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Order already settled.\"\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reconciliation (operator)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{operatorId}}",
+                "description": "TEMPORARY dev login. Replace with 'Authorization: Bearer {{token}}' once Student 4's JWT is merged."
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ops/reconciliation",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ops",
+                "reconciliation"
+              ]
+            },
+            "description": ""
+          },
+          "response": [
+            {
+              "name": "With mismatches",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"generatedAt\": \"2026-11-30T18:44:14.642Z\",\n    \"balanced\": false,\n    \"committedVouchers\": 4,\n    \"allocatedVouchers\": 1,\n    \"settledVouchers\": 2,\n    \"placedOrders\": 1,\n    \"dispatchedOrders\": 1,\n    \"pendingHandshakeOrders\": 2,\n    \"clearedOrders\": 3,\n    \"cancelledOrders\": 1,\n    \"escrowDebits\": 2,\n    \"escrowCredits\": 2,\n    \"totals\": {\n      \"clearedNetETB\": \"9000.00\",\n      \"escrowDebitETB\": \"8100.00\",\n      \"escrowCreditETB\": \"8100.00\",\n      \"inEscrowETB\": \"14400.00\"\n    },\n    \"mismatchCounts\": {\n      \"VOUCHER_COMMITTED_WITHOUT_ORDER\": 1,\n      \"ORDER_CLEARED_WITHOUT_ESCROW_CREDIT\": 1\n    },\n    \"mismatches\": [\n      {\n        \"type\": \"VOUCHER_COMMITTED_WITHOUT_ORDER\",\n        \"description\": \"Voucher is COMMITTED_TO_ORDER but no active order uses it.\",\n        \"voucherId\": \"voucher-uuid\",\n        \"orderId\": null\n      },\n      {\n        \"type\": \"ORDER_CLEARED_WITHOUT_ESCROW_CREDIT\",\n        \"description\": \"Order is VERIFIED_AND_CLEARED but the supplier has no escrow CREDIT.\",\n        \"orderId\": \"order-uuid\"\n      }\n    ]\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reconciliation as startup (expect 403)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{startupOwnerId}}",
+                "description": "TEMPORARY dev login. Replace with 'Authorization: Bearer {{token}}' once Student 4's JWT is merged."
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ops/reconciliation",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ops",
+                "reconciliation"
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "EU: weekly allocation stream",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{operatorId}}",
+                "description": "TEMPORARY dev login. Replace with 'Authorization: Bearer {{token}}' once Student 4's JWT is merged."
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/reports/weekly-allocation-stream?startDate=2026-01-01",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reports",
+                "weekly-allocation-stream?startDate=2026-01-01"
+              ]
+            },
+            "description": "Blueprint section 4 SQL. Query: startDate, endDate (YYYY-MM-DD), excludeCancelled=true."
+          },
+          "response": [
+            {
+              "name": "Success",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"data\": [\n    {\n      \"euReportingWeek\": \"2026-47\",\n      \"marketSector\": \"Food Processing\",\n      \"grossVoucherValueETB\": \"5000.00\",\n      \"socioEconomicSavingsETB\": \"500.00\",\n      \"clearedETB\": \"4500.00\"\n    },\n    {\n      \"euReportingWeek\": \"2026-49\",\n      \"marketSector\": \"Agriculture\",\n      \"grossVoucherValueETB\": \"20000.00\",\n      \"socioEconomicSavingsETB\": \"2000.00\",\n      \"clearedETB\": \"3600.00\"\n    }\n  ]\n}"
+            },
+            {
+              "name": "Bad date",
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Invalid startDate. Use YYYY-MM-DD.\"\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "EU: sector summary",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{operatorId}}",
+                "description": "TEMPORARY dev login. Replace with 'Authorization: Bearer {{token}}' once Student 4's JWT is merged."
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/reports/sector-summary",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reports",
+                "sector-summary"
+              ]
+            },
+            "description": ""
+          },
+          "response": [
+            {
+              "name": "Success",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"data\": [\n    {\n      \"sector\": \"Agriculture\",\n      \"totalOrders\": 5,\n      \"clearedOrders\": 1,\n      \"cancelledOrders\": 0,\n      \"startups\": 1,\n      \"grossValue\": \"20000.00\",\n      \"savings\": \"2000.00\",\n      \"clearedETB\": \"3600.00\"\n    }\n  ]\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "EU: region summary",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{operatorId}}",
+                "description": "TEMPORARY dev login. Replace with 'Authorization: Bearer {{token}}' once Student 4's JWT is merged."
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/reports/region-summary",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reports",
+                "region-summary"
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "EU: order status summary",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{operatorId}}",
+                "description": "TEMPORARY dev login. Replace with 'Authorization: Bearer {{token}}' once Student 4's JWT is merged."
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/reports/order-status-summary",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reports",
+                "order-status-summary"
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "EU report as supplier (expect 403)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{supplierUserId}}",
+                "description": "TEMPORARY dev login. Replace with 'Authorization: Bearer {{token}}' once Student 4's JWT is merged."
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/reports/sector-summary",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reports",
+                "sector-summary"
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Dev only",
+      "item": [
+        {
+          "name": "DEV ONLY: tester data (users, products, orders)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/dev/tester-data",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dev",
+                "tester-data"
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000/api"
+    },
+    {
+      "key": "operatorId",
+      "value": ""
+    },
+    {
+      "key": "startupOwnerId",
+      "value": ""
+    },
+    {
+      "key": "supplierUserId",
+      "value": ""
+    },
+    {
+      "key": "supplier2UserId",
+      "value": ""
+    },
+    {
+      "key": "startupId",
+      "value": ""
+    },
+    {
+      "key": "productId",
+      "value": ""
+    },
+    {
+      "key": "voucherId",
+      "value": ""
+    },
+    {
+      "key": "orderId",
+      "value": ""
+    },
+    {
+      "key": "otp",
+      "value": ""
+    },
+    {
+      "key": "cancelVoucherId",
+      "value": ""
+    },
+    {
+      "key": "cancelOrderId",
+      "value": ""
+    }
+  ]
+}
