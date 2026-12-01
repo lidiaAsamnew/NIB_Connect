@@ -1,19 +1,15 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, ChevronRight, Receipt, ShoppingCart, Sprout, Ticket } from "lucide-react";
-import { dashboardWoman } from "../../assets";
+import { ArrowRight, BadgeCheck, CheckCircle2, ClipboardList, Clock3, CreditCard, FileText, PackageCheck, ShoppingBag, ShoppingCart, Ticket, TrendingUp, UserRound, Zap } from "lucide-react";
+import AccessRestricted from "../../components/AccessRestricted";
 import StatusBadge from "../../components/StatusBadge";
+import { ModuleError } from "../../components/beneficiary/ModuleState";
 import { useAuth } from "../../context/AuthContext";
-
-// Sample data: it is replaced by real API data in Weeks 2 to 5.
-const STATS = [
-  { label: "Allocated Vouchers", value: 4, to: "/vouchers", link: "View details", Icon: Ticket, tone: "bg-brand" },
-  { label: "My Orders", value: 2, to: "/orders", link: "View orders", Icon: ShoppingCart, tone: "bg-blue-600" },
-  { label: "Cleared Transactions", value: 1, to: "/orders", link: "View receipts", Icon: Receipt, tone: "bg-indigo-600" },
-];
-const ORDERS = [
-  { id: "ORD-001", supplier: "Agro-Processing", status: "PLACED", date: "Oct 20, 2026" },
-  { id: "ORD-002", supplier: "Fresh Farm Ltd.", status: "DISPATCHED_IN_TRANSIT", date: "Oct 18, 2026" },
-];
+import useBeneficiaryResource from "../../hooks/useBeneficiaryResource";
+import { createDashboardService } from "../../services/dashboardService.js";
+import { formatMoney, formatOrderDate } from "../../utils/ordering.js";
+import { formatVoucherAmount } from "../../utils/beneficiary.js";
+import "../../styles/week5.css";
 
 function greeting() {
   const hour = new Date().getHours();
@@ -21,81 +17,64 @@ function greeting() {
   return hour < 18 ? "Good afternoon" : "Good evening";
 }
 
+function money(value, currency) { return formatVoucherAmount(value, currency); }
+
 export default function Dashboard() {
   const { user } = useAuth();
+  const demoKey = `nib_dashboard_preview_v1:${encodeURIComponent(user.id)}`;
+  const [demo, setDemo] = useState(() => {
+    if (!import.meta.env.DEV) return false;
+    try { return sessionStorage.getItem(demoKey) === "demo"; } catch { return false; }
+  });
+  const service = useMemo(() => createDashboardService(user.id, { demo }), [user.id, demo]);
+  const load = useCallback((options) => service.load(options), [service]);
+  const resource = useBeneficiaryResource(load);
+  const [online, setOnline] = useState(() => navigator.onLine);
+  useEffect(() => {
+    const onOnline = () => setOnline(true);
+    const onOffline = () => setOnline(false);
+    window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
+    return () => { window.removeEventListener("online", onOnline); window.removeEventListener("offline", onOffline); };
+  }, []);
   const firstName = user?.fullName?.split(" ")[0] ?? "there";
-  return (
-    <div className="mx-auto max-w-5xl space-y-5">
-      <div>
-        <h1 className="text-2xl font-bold text-forest">
-          {greeting()}, {firstName}! <span aria-hidden="true">👋</span>
-        </h1>
-        <p className="text-slate-700">Here&rsquo;s what&rsquo;s happening with your business today.</p>
-      </div>
-      <div className="grid gap-4 sm:grid-cols-3">
-        {STATS.map(({ label, value, to, link, Icon, tone }) => (
-          <div key={label} className="flex gap-3 rounded-2xl bg-white p-4 shadow-sm">
-            <span className={`grid size-11 flex-none place-items-center rounded-full text-white ${tone}`}>
-              <Icon aria-hidden="true" className="size-5" />
-            </span>
-            <div>
-              <div className="text-sm font-medium text-slate-700">{label}</div>
-              <div className="text-3xl font-bold text-forest">{value}</div>
-              <Link to={to} className="inline-flex items-center gap-1 text-sm font-semibold text-brand">
-                {link} <ArrowRight aria-hidden="true" className="size-3.5" />
-              </Link>
-            </div>
-          </div>
-        ))}
-      </div>
-      <section className="flex items-center justify-between gap-4 overflow-hidden rounded-2xl bg-gradient-to-r from-mint to-mint-deep p-5">
-        <div className="max-w-md">
-          <h2 className="flex items-center gap-2 text-lg font-bold text-forest">
-            <Sprout aria-hidden="true" className="size-5" /> Grow Your Business
-          </h2>
-          <p className="mt-2 text-sm text-slate-700">
-            Use your allocated vouchers to buy from approved suppliers and track your orders in real-time.
-          </p>
-          <Link to="/products" className="mt-4 inline-flex min-h-11 items-center rounded-lg bg-forest px-5 text-sm font-semibold text-white">
-            Browse Products
-          </Link>
-        </div>
-        <img src={dashboardWoman} alt="" className="hidden h-36 mix-blend-multiply sm:block" />
+  const data = resource.data;
+  const chooseDemo = () => {
+    try { sessionStorage.setItem(demoKey, demo ? "connected" : "demo"); } catch { /* The current view can still change in memory. */ }
+    setDemo((current) => !current);
+  };
+
+  if (resource.status === "forbidden") return <AccessRestricted />;
+  return <div className="w5-dashboard">
+    <header className="w5-welcome"><div><h1>{greeting()}, {firstName}! <span aria-hidden="true">👋</span></h1><p>Here&rsquo;s what&rsquo;s happening with your NIB-Connect account today.</p></div>{import.meta.env.DEV && <button type="button" className="w5-preview-toggle" onClick={chooseDemo}>{demo ? "Use connected data" : "Preview sample dashboard"}</button>}</header>
+    {demo && <p className="w5-demo-notice" role="note">Sample dashboard preview. Voucher and order metrics are demo data; no backend settlement is represented.</p>}
+    {!online && <p className="w5-offline-notice" role="status">You appear to be offline. Please check your connection and retry.</p>}
+    {resource.status === "loading" && <DashboardSkeleton />}
+    {resource.status === "error" && <ModuleError title={online ? "Could not load your dashboard" : "You appear to be offline"} message={!online ? "You appear to be offline. Please check your connection and retry." : resource.error} onRetry={resource.retry} />}
+    {resource.status === "ready" && data && <>
+      <section className="w5-voucher-grid" aria-label="Voucher summary">
+        {[
+          ["Total Allocated", data.vouchers.allocated, Ticket, "green", "/vouchers"],
+          ["Available Balance", data.vouchers.available, CreditCard, "green", "/vouchers"],
+          ["Committed Value", data.vouchers.committed, FileText, "purple", "/vouchers"],
+          ["Settled Value", data.vouchers.settled, CheckCircle2, "green", "/vouchers"],
+        ].map(([label, value, Icon, tone, to]) => <Link key={label} className="w5-metric-card" to={to}><Icon aria-hidden="true" className={`w5-metric-icon tone-${tone}`} /><span className="w5-metric-label">{label}</span><strong>{money(value, data.vouchers.currency)}</strong><span className="w5-card-link">View details <ArrowRight aria-hidden="true" /></span></Link>)}
       </section>
-      <section className="rounded-2xl bg-white p-5 shadow-sm">
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold text-forest">Recent Orders</h2>
-          <Link to="/orders" className="inline-flex items-center gap-1 text-sm font-semibold text-brand">
-            View all <ArrowRight aria-hidden="true" className="size-3.5" />
-          </Link>
-        </div>
-        <div className="mt-3 overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-slate-50 text-slate-700">
-              <tr>
-                <th className="px-3 py-2 font-semibold">Order #</th>
-                <th className="px-3 py-2 font-semibold">Supplier</th>
-                <th className="px-3 py-2 font-semibold">Status</th>
-                <th className="px-3 py-2 font-semibold">Date</th>
-                <th className="px-3 py-2"><span className="sr-only">Open</span></th>
-              </tr>
-            </thead>
-            <tbody>
-              {ORDERS.map((o) => (
-                <tr key={o.id} className="border-t border-slate-100">
-                  <td className="px-3 py-3 font-bold text-forest">{o.id}</td>
-                  <td className="px-3 py-3">{o.supplier}</td>
-                  <td className="px-3 py-3"><StatusBadge status={o.status} /></td>
-                  <td className="px-3 py-3">{o.date}</td>
-                  <td className="px-3 py-3">
-                    <Link to="/orders" aria-label={`Open order ${o.id}`}><ChevronRight className="size-4" /></Link>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-    </div>
-  );
+
+      <div className="w5-summary-grid">
+        <section className="w5-summary-card" aria-labelledby="order-summary-title"><h2 id="order-summary-title"><ShoppingCart aria-hidden="true" />Order Summary</h2><dl className="w5-order-counts">{[["Total Orders", data.orders.total, ClipboardList], ["Placed", data.orders.placed, Clock3], ["Dispatched", data.orders.dispatched, PackageCheck], ["Pending OTP", data.orders.pendingOtp, Clock3], ["Cleared", data.orders.cleared, BadgeCheck]].map(([label, value, Icon]) => <div key={label}><Icon aria-hidden="true" /><dt>{label}</dt><dd>{value}</dd></div>)}</dl></section>
+        <section className="w5-summary-card w5-financial-card" aria-labelledby="financial-impact-title"><h2 id="financial-impact-title"><TrendingUp aria-hidden="true" />Financial Impact</h2><dl><div><dt>Total Savings from Supplier Discounts</dt><dd>{formatMoney(data.savingsMinor, data.currency)}</dd></div><div><dt>Total Cleared Purchase Value</dt><dd>{formatMoney(data.clearedMinor, data.currency)}</dd></div></dl></section>
+      </div>
+
+      {data.orders.pendingOrder && <aside className="w5-pending-alert" role="status"><Clock3 aria-hidden="true" /><strong>You have a delivery waiting for OTP confirmation.</strong><Link to={`/orders/${encodeURIComponent(data.orders.pendingOrder.id)}`} className="w2-button">Confirm Now <ArrowRight aria-hidden="true" /></Link></aside>}
+
+      <section className="w5-quick-actions" aria-labelledby="quick-actions-title"><h2 id="quick-actions-title"><Zap aria-hidden="true" />Quick Actions</h2><div>{[["Browse Products", "/products", ShoppingBag, "green"], ["Place New Order", "/orders/new", ShoppingCart, "green"], ["Confirm Delivery OTP", data.orders.pendingOrder ? `/orders/${encodeURIComponent(data.orders.pendingOrder.id)}` : "/orders", BadgeCheck, "green"], ["View My Orders", "/orders", ClipboardList, "purple"], ["Update Profile", "/startup/profile", UserRound, "green"]].map(([label, to, Icon, tone]) => <Link key={label} to={to} className={`w5-action-card tone-${tone}`}><Icon aria-hidden="true" /><span>{label}</span><ArrowRight aria-hidden="true" className="w5-action-arrow" /></Link>)}</div></section>
+
+      <section className="w5-recent-orders" aria-labelledby="recent-orders-title"><header><h2 id="recent-orders-title"><ClipboardList aria-hidden="true" />Recent Orders</h2><Link to="/orders">View all <ArrowRight aria-hidden="true" /></Link></header>{data.recentOrders.length ? <div className="w5-recent-table-wrap"><table><thead><tr><th scope="col">Order ID</th><th scope="col">Supplier</th><th scope="col">Status</th><th scope="col">Date</th></tr></thead><tbody>{data.recentOrders.map((order) => <tr key={order.id}><td data-label="Order ID"><Link to={`/orders/${encodeURIComponent(order.id)}`}>{order.id}</Link></td><td data-label="Supplier">{order.supplierLabel}</td><td data-label="Status"><StatusBadge status={order.status} /></td><td data-label="Date">{formatOrderDate(order.createdAt)}</td></tr>)}</tbody></table></div> : <p className="w5-no-orders">No orders yet. <Link to="/products">Browse products</Link> to get started.</p>}</section>
+    </>}
+  </div>;
+}
+
+function DashboardSkeleton() {
+  return <div className="w5-skeleton-dashboard" role="status" aria-label="Loading dashboard" aria-busy="true"><span className="sr-only">Loading your dashboard…</span>{Array.from({ length: 7 }, (_, index) => <div className="w5-skeleton-card" key={index} aria-hidden="true"><i /><i /><i /></div>)}</div>;
 }

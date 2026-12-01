@@ -1,0 +1,95 @@
+.w5-dashboard { display: grid; gap: 18px; width: min(100%, 1480px); margin-inline: auto; color: #142b25; }
+.w5-welcome { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.w5-welcome h1 { color: #103c30; font-size: clamp(22px, 2.3vw, 30px); font-weight: 700; }
+.w5-welcome p { margin-top: 4px; color: #425e53; font-size: 14px; }
+.w5-preview-toggle { min-height: 44px; border: 1px solid #b5d9c6; border-radius: 9px; padding: 8px 12px; background: white; color: #096747; font-size: 12px; font-weight: 600; }
+.w5-demo-notice, .w5-offline-notice { border: 1px solid #d5e7bd; border-radius: 9px; padding: 10px 13px; background: #f8fbe9; color: #53613b; font-size: 12px; line-height: 1.7; }
+.w5-offline-notice { border-color: #f0d595; background: #fff8e8; color: #79500a; }
+.w5-voucher-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.w5-metric-card { display: grid; grid-template-columns: 52px minmax(0, 1fr); align-items: center; gap: 4px 12px; min-width: 0; min-height: 124px; border: 1px solid #dce9e1; border-radius: 13px; padding: 15px; background: #fff; box-shadow: 0 3px 10px rgb(10 74 56 / 5%); text-decoration: none; }
+.w5-metric-card:hover { border-color: #9acdb1; box-shadow: 0 5px 16px rgb(10 74 56 / 9%); }
+.w5-metric-icon { grid-row: 1 / 4; width: 40px; height: 40px; padding: 7px; border-radius: 10px; background: #e1f6e9; }
+.w5-metric-icon.tone-green { color: #0b8c5d; }
+.w5-metric-icon.tone-purple { background: #eee9ff; color: #6651ce; }
+.w5-metric-label { color: #3f5a4f; font-size: 12px; }
+.w5-metric-card > strong { overflow-wrap: anywhere; color: #142d26; font-size: clamp(17px, 1.7vw, 23px); font-weight: 700; }
+.w5-card-link { display: flex; justify-content: flex-end; align-items: center; gap: 5px; color: #087349; font-size: 11px; font-weight: 600; }
+.w5-card-link svg { width: 15px; height: 15px; }
+.w5-summary-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(260px, .9fr); gap: 14px; }
+.w5-summary-card, .w5-recent-orders { min-width: 0; border: 1px solid #dce9e1; border-radius: 13px; padding: 17px; background: #fff; box-shadow: 0 3px 10px rgb(10 74 56 / 4%); }
+.w5-summary-card h2, .w5-quick-actions h2, .w5-recent-orders h2 { display: flex; align-items: center; gap: 9px; color: #142f27; font-size: 17px; font-weight: 700; }
+.w5-summary-card h2 svg, .w5-quick-actions h2 svg, .w5-recent-orders h2 svg { width: 21px; height: 21px; color: #09815a; }
+.w5-order-counts { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin-top: 15px; }
+.w5-order-counts > div { display: grid; justify-items: center; gap: 3px; border-right: 1px solid #dce7e0; padding: 4px 6px; text-align: center; }
+.w5-order-counts > div:last-child { border-right: 0; }
+.w5-order-counts svg { width: 19px; height: 19px; color: #07805a; }
+.w5-order-counts dt { color: #40594f; font-size: 11px; line-height: 1.5; }
+.w5-order-counts dd { color: #142d26; font-size: 20px; font-weight: 700; }
+.w5-financial-card dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 15px; }
+.w5-financial-card dl > div { display: grid; align-content: space-between; gap: 10px; padding: 3px 13px 0 0; }
+.w5-financial-card dl > div + div { border-left: 1px solid #dce7e0; padding: 3px 0 0 14px; }
+.w5-financial-card dt { color: #40594f; font-size: 11px; line-height: 1.6; }
+.w5-financial-card dd { color: #142d26; font-size: clamp(16px, 1.6vw, 21px); font-weight: 700; overflow-wrap: anywhere; }
+.w5-pending-alert { display: flex; align-items: center; gap: 12px; border: 1px solid #f0d28a; border-radius: 12px; padding: 11px 15px; background: #fff4d9; color: #9b4b00; }
+.w5-pending-alert > svg { flex: none; width: 26px; height: 26px; }
+.w5-pending-alert strong { flex: 1; font-size: 14px; }
+.w5-pending-alert .w2-button { min-height: 44px; white-space: nowrap; }
+.w5-quick-actions { display: grid; gap: 10px; }
+.w5-quick-actions > div { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.w5-action-card { display: grid; grid-template-columns: 34px minmax(0, 1fr) 18px; align-items: center; gap: 8px; min-height: 66px; border: 1px solid #b9e4d0; border-radius: 11px; padding: 10px 12px; background: #def6e9; color: #075d42; font-size: 12px; font-weight: 600; line-height: 1.45; text-decoration: none; }
+.w5-action-card.tone-purple { border-color: #d7cdf9; background: #efebff; color: #4335a2; }
+.w5-action-card > svg:first-child { width: 27px; height: 27px; }
+.w5-action-card .w5-action-arrow { width: 17px; height: 17px; }
+.w5-action-card:hover { filter: saturate(1.12); }
+.w5-recent-orders { padding: 0; overflow: hidden; }
+.w5-recent-orders > header { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 17px; }
+.w5-recent-orders > header > a { display: inline-flex; align-items: center; gap: 5px; color: #087349; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.w5-recent-orders > header > a svg { width: 16px; height: 16px; }
+.w5-recent-table-wrap { overflow-x: auto; }
+.w5-recent-orders table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 12px; }
+.w5-recent-orders th, .w5-recent-orders td { padding: 10px 14px; text-align: left; vertical-align: middle; overflow-wrap: anywhere; }
+.w5-recent-orders th { background: #f2f6fb; color: #3d5366; font-weight: 600; }
+.w5-recent-orders td { border-top: 1px solid #e7eee9; }
+.w5-recent-orders td a { color: #075d42; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+.w5-no-orders { padding: 16px; color: #526d62; font-size: 12px; }
+.w5-no-orders a { color: #087349; font-weight: 600; text-decoration: underline; }
+.w5-skeleton-dashboard { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.w5-skeleton-card { display: grid; align-content: center; gap: 12px; min-height: 124px; border: 1px solid #dce9e1; border-radius: 13px; padding: 17px; background: #fff; }
+.w5-skeleton-card i { display: block; height: 12px; border-radius: 8px; background: linear-gradient(90deg, #e9f1ec, #f7faf8, #e9f1ec); background-size: 200% 100%; animation: w5-shimmer 1.4s linear infinite; }
+.w5-skeleton-card i:nth-child(2) { width: 70%; height: 22px; }
+.w5-skeleton-card i:nth-child(3) { width: 45%; }
+@keyframes w5-shimmer { to { background-position: -200% 0; } }
+.w5-dashboard a:focus-visible, .w5-dashboard button:focus-visible { outline: 3px solid #0e7a5a; outline-offset: 3px; }
+@media (max-width: 1100px) {
+  .w5-voucher-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .w5-quick-actions > div { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .w5-summary-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 700px) {
+  .w5-dashboard { gap: 14px; }
+  .w5-welcome { align-items: flex-start; flex-direction: column; }
+  .w5-welcome p { font-size: 12px; }
+  .w5-pending-alert { align-items: flex-start; flex-wrap: wrap; }
+  .w5-pending-alert strong { flex-basis: calc(100% - 42px); padding-top: 4px; }
+  .w5-pending-alert .w2-button { width: 100%; justify-content: center; }
+  .w5-order-counts { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 12px; }
+  .w5-order-counts > div:nth-child(3) { border-right: 0; }
+  .w5-quick-actions > div { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .w5-recent-orders table, .w5-recent-orders tbody { display: block; }
+  .w5-recent-orders thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .w5-recent-orders tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px 12px; border-top: 1px solid #e7eee9; padding: 13px; }
+  .w5-recent-orders td { display: block; border: 0; padding: 0; }
+  .w5-recent-orders td::before { display: block; margin-bottom: 4px; color: #63776d; content: attr(data-label); font-size: 10px; }
+  .w5-skeleton-dashboard { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 420px) {
+  .w5-voucher-grid { gap: 8px; }
+  .w5-metric-card { grid-template-columns: 34px minmax(0, 1fr); gap: 3px 7px; min-height: 112px; padding: 10px; }
+  .w5-metric-icon { width: 32px; height: 32px; padding: 6px; }
+  .w5-metric-label { font-size: 10px; }
+  .w5-metric-card > strong { font-size: 15px; }
+  .w5-quick-actions > div { grid-template-columns: minmax(0, 1fr); }
+  .w5-financial-card dl { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .w5-financial-card dl > div + div { border-top: 1px solid #dce7e0; border-left: 0; padding: 12px 0 0; }
+}
+@media (prefers-reduced-motion: reduce) { .w5-skeleton-card i { animation: none; } }

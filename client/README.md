@@ -105,3 +105,13 @@ The following screenshots show the explicitly labelled local demo. Authenticatio
 | Vouchers | [Desktop](../docs/week2/screenshots/demo-preview/vouchers-1366.png) | [Tablet](../docs/week2/screenshots/demo-preview/vouchers-768.png) | [Mobile](../docs/week2/screenshots/demo-preview/vouchers-390.png) |
 
 The [focused browser results](../docs/week2/screenshots/demo-preview/verification.json) list the verified workflows. All changes remain local on the existing branch.
+
+## Week 5: beneficiary dashboard, low bandwidth, and PWA
+
+`/dashboard` aggregates voucher values through the existing `GET /api/vouchers/me` service and order counts/financial impact from `GET /api/orders`. Voucher categories use `ALLOCATED`, `COMMITTED_TO_ORDER`, and `REDEEMED_AND_SETTLED`; available value excludes expired allocated vouchers. Order counts use the existing order statuses, supplier discounts use `discountMinor`, and cleared purchase value uses `netMinor` for `VERIFIED_AND_CLEARED` orders. Pending OTP orders link directly to their order detail page. Dashboard requests show skeletons, retryable errors, and a clear offline state. Recent orders are capped at five; `/orders` renders ten rows per page and waits briefly before applying search.
+
+In development, **Preview sample dashboard** explicitly selects local sample vouchers and orders; the banner identifies the metrics as sample data. It is never an automatic fallback for failed connected requests. Production uses the API services and bearer authentication. Confirm that the order endpoint returns an array or `{ success: true, data: [...] }` and the established order view-model fields (`id`, `status`, `createdAt`, `grossMinor`, `discountMinor`, `netMinor`, `currency`, `items`) before backend merge; no dedicated dashboard endpoint is assumed.
+
+The app includes `public/manifest.json`, 192px and 512px NIB icon assets, a root-scoped `public/service-worker.js`, and `/offline`. The worker precaches the production HTML shell, bundled JS/CSS, manifest, NIB logo icons, and offline page; it does not cache API responses. On a network failure, navigation falls back to the offline page. For a local installability/offline check, run `npm run build` then serve the build with `npm run preview` on localhost, visit once while online to install the worker, and reload with the browser network disabled. The development server does not register the worker.
+
+Low-bandwidth details include skeleton loading, existing lazy-loaded product imagery, compact dashboard cards, recent-order limits, client-side order pagination, and debounced order search. The optional USSD simulation was not implemented; it is outside the required dashboard/PWA scope and no simulation endpoint contract was supplied.
