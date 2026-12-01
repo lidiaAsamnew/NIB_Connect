@@ -98,9 +98,8 @@ Operational notifications are written for supplier sign-ups, suspicious OTP
 security events, repeated failed-login spikes (five failures in 15 minutes,
 with a one-hour cooldown), and orders waiting for a delivery handshake beyond
 `HANDSHAKE_PENDING_ALERT_MINUTES` (default 60). The server checks pending
-handshake orders at startup and every five minutes. A future handshake route
-must record `SUSPICIOUS_OTP_ATTEMPT` or `OTP_BRUTE_FORCE_SUSPECTED` through
-`recordSecurityEvent` to activate the notification hook.
+handshake orders at startup and every five minutes. The delivery-confirmation
+route records suspicious and brute-force events through `recordSecurityEvent`.
 
 Import `server/postman/NIB-Connect-Week1.postman_collection.json` for
 authentication and Week 3/4 operator request examples. Set `operatorToken` and,
@@ -120,10 +119,21 @@ npx prisma migrate deploy
 npm run db:generate
 ```
 
-The delivery-confirmation endpoint and clearing service are not present in the
-shared Student 3 branch yet. OTP throttling, lockout, beneficiary-only
-authorization, and replay checks must be integrated with that implementation
-when it is available; this branch does not replace the clearing logic.
+`POST /api/orders/:id/confirm-delivery` accepts a six-digit OTP from the owning
+startup beneficiary only. Supplier and operator requests are denied. Submitted
+codes are SHA-256 hashed for handshake records and compared in constant time;
+the order stores only the issued OTP hash and expiry. Five failed attempts
+lock the order for ten minutes. Per-order, per-user, and per-IP attempt limits
+are enforced, and successful confirmation atomically marks the order cleared,
+settles its committed voucher, and records the escrow transactions.
+
+The local demo clearing adapter is disabled in production. A production
+deployment must inject a real idempotent clearing adapter through `createApp`;
+without one, confirmation fails closed with a service-unavailable response.
+This branch consumes the OTP hash and expiry written by the delivery workflow;
+it does not issue or deliver OTPs. See
+[docs/student4-week4-otp-security.md](./docs/student4-week4-otp-security.md)
+for the API contract, migration, and validation steps.
 
 ## Week 5 operator administration
 
@@ -151,8 +161,12 @@ supplier or voucher.
 
 The audit viewer supports actor name/email, action, entity type, entity ID,
 date-range filters, pagination, and metadata display. Reconciliation remains
-read-only and awaits Student 3's endpoint/contract; this branch does not
-reimplement reconciliation or change financial amounts or clearing records.
+read-only at `/operator/reconciliation` and `GET /api/ops/reconciliation`.
+It compares voucher, order, and successful escrow records, flags stale
+beneficiary handshakes using `HANDSHAKE_PENDING_ALERT_MINUTES`, and never
+changes financial data. The endpoint follows the published Student 3 response
+shape while using this branch's Prisma schema; reconcile schema and clearing
+contracts before combining student branches.
 
 See [docs/rbac-matrix.md](./docs/rbac-matrix.md) for role policy and scope
 notes.

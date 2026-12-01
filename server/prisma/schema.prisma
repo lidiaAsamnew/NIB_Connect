@@ -184,6 +184,7 @@ model Order {
   waybillCode        String?             @unique @db.VarChar(191)
   otpSecureHash      String?             @db.VarChar(191)
   otpExpiresAt       DateTime?
+  otpLockedUntil  DateTime?
   dispatchedAt       DateTime?
   arrivedAt          DateTime?
   clearedAt          DateTime?
@@ -231,6 +232,8 @@ model DeliveryHandshake {
   submittedBy       User?    @relation(fields: [submittedByUserId], references: [id], onDelete: SetNull)
 
   @@index([orderId, attemptedAt])
+  @@index([submittedByUserId, attemptedAt])
+  @@index([ipAddress, attemptedAt])
   @@map("delivery_handshakes")
 }
 

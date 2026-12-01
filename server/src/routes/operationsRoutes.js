@@ -5,6 +5,7 @@ const { authorizePermission } = require("../middlewares/roleGuard");
 const { validate } = require("../middlewares/validate");
 const { dateRangeFilter } = require("../utils/dateRange");
 const { recordAuditLog } = require("../services/auditService");
+const { runReconciliation } = require("../services/reconciliationService");
 const { createUserManagementRouter } = require("./userManagementRoutes");
 const {
   orderListSchema,
@@ -753,6 +754,15 @@ function createOperationsRouter({ prisma, jwtSecret }) {
           })),
         },
       });
+    } catch (error) {
+      return next(error);
+    }
+  });
+
+  router.get("/reconciliation", async (req, res, next) => {
+    try {
+      const reconciliation = await runReconciliation(prisma);
+      return res.json({ success: true, data: reconciliation });
     } catch (error) {
       return next(error);
     }

@@ -194,8 +194,8 @@ const orders = [{
   }],
 }];
 const escrowTransactions = [
-  { id: randomUUID(), orderId, direction: "DEBIT", amount: "87.50", status: "SUCCESS", description: "Escrow funded", createdAt: new Date() },
-  { id: randomUUID(), orderId, direction: "CREDIT", amount: "12.50", status: "SUCCESS", description: "Settlement", createdAt: new Date() },
+  { id: randomUUID(), orderId, order: { status: "DELIVERED_PENDING_HANDSHAKE" }, direction: "DEBIT", amount: "87.50", status: "SUCCESS", description: "Escrow funded", createdAt: new Date() },
+  { id: randomUUID(), orderId, order: { status: "DELIVERED_PENDING_HANDSHAKE" }, direction: "CREDIT", amount: "12.50", status: "SUCCESS", description: "Settlement", createdAt: new Date() },
   { id: randomUUID(), orderId, direction: "DEBIT", amount: "9.00", status: "FAILED", description: "Failed transaction", createdAt: new Date() },
 ];
 const securityEvents = [{
@@ -284,8 +284,9 @@ function matchesWhere(record, where = {}) {
       if ("gte" in expected && !(actual >= expected.gte)) return false;
       if ("lte" in expected && !(actual <= expected.lte)) return false;
       if ("lt" in expected && !(actual < expected.lt)) return false;
+      if ("not" in expected && actual === expected.not) return false;
       if ("isVerified" in expected && !matchesWhere(actual || {}, expected)) return false;
-      if (!["is", "contains", "in", "gte", "lte", "lt", "isVerified"].some((operator) => operator in expected) &&
+      if (!["is", "contains", "in", "gte", "lte", "lt", "not", "isVerified"].some((operator) => operator in expected) &&
           !matchesWhere(actual || {}, expected)) return false;
     } else if (actual !== expected) {
       return false;
@@ -456,6 +457,28 @@ test("operator dashboard is role-protected and reports current metrics without s
   assert.equal(result.data.data.orders.pendingHandshake, 1);
   assert.equal(result.data.data.security.suspiciousOtpAttemptsLast24Hours, 1);
   assert.equal(JSON.stringify(result.data).includes("otpHash"), false);
+});
+
+test("reconciliation is operator-only and does not change financial records", async () => {
+  const before = JSON.stringify({
+    orderStatuses: orders.map((item) => item.status),
+    voucherStatuses: vouchers.map((item) => item.status),
+    transactions: escrowTransactions.length,
+  });
+  const forbidden = await request("/api/ops/reconciliation", { token: tokenFor(owner) });
+  assert.equal(forbidden.response.status, 403);
+
+  const result = await request("/api/ops/reconciliation", { token: tokenFor(operator) });
+  assert.equal(result.response.status, 200);
+  assert.equal(typeof result.data.data.balanced, "boolean");
+  assert.equal(Array.isArray(result.data.data.mismatches), true);
+  assert.equal(typeof result.data.data.thresholdMinutes, "number");
+  assert.equal(JSON.stringify(result.data).includes("otpSecureHash"), false);
+  assert.equal(JSON.stringify({
+    orderStatuses: orders.map((item) => item.status),
+    voucherStatuses: vouchers.map((item) => item.status),
+    transactions: escrowTransactions.length,
+  }), before);
 });
 
 test("supplier verification is operator-only, audited, and never returns bank details", async () => {

@@ -7,13 +7,19 @@ const { createAuditRouter } = require("./routes/auditRoutes");
 const { createOperatorRouter } = require("./routes/operatorRoutes");
 const { createOperationsRouter } = require("./routes/operationsRoutes");
 const { createNotificationRouter } = require("./routes/notificationRoutes");
+const { createOrderRouter } = require("./routes/orderRoutes");
 const { createProductRouter } = require("./routes/productRoutes");
 const { createSecurityEventRouter } = require("./routes/securityEventRoutes");
 const { createUserRouter } = require("./routes/userRoutes");
 const { createVoucherRouter } = require("./routes/voucherRoutes");
 const { recordSecurityEvent } = require("./services/securityEventService");
 
-function createApp({ prisma, jwtSecret = process.env.JWT_SECRET, jwtExpiresIn = process.env.JWT_EXPIRES_IN || "1d" }) {
+function createApp({
+  prisma,
+  jwtSecret = process.env.JWT_SECRET,
+  jwtExpiresIn = process.env.JWT_EXPIRES_IN || "1d",
+  clearOrder,
+}) {
   if (!prisma) {
     throw new Error("A Prisma client must be provided to create the app.");
   }
@@ -77,6 +83,7 @@ function createApp({ prisma, jwtSecret = process.env.JWT_SECRET, jwtExpiresIn = 
   app.use("/api/operator", createOperatorRouter({ prisma, jwtSecret }));
   app.use("/api/ops", createOperationsRouter({ prisma, jwtSecret }));
   app.use("/api/notifications", createNotificationRouter({ prisma, jwtSecret }));
+  app.use("/api/orders", createOrderRouter({ prisma, jwtSecret, clearOrder }));
   app.use("/api/products", createProductRouter({ prisma, jwtSecret }));
   app.use("/api/audit-logs", createAuditRouter({ prisma, jwtSecret }));
   app.use("/api/security-events", createSecurityEventRouter({ prisma, jwtSecret }));
@@ -89,7 +96,11 @@ function createApp({ prisma, jwtSecret = process.env.JWT_SECRET, jwtExpiresIn = 
     if (err instanceof SyntaxError && err.status === 400 && "body" in err) {
       return res.status(400).json({ success: false, message: "Request body must be valid JSON." });
     }
-    console.error("Unhandled API error:", err);
+    if (process.env.NODE_ENV === "production") {
+      console.error("Unhandled API error.");
+    } else {
+      console.error("Unhandled API error:", err);
+    }
     return res.status(500).json({ success: false, message: "An unexpected server error occurred." });
   });
 
