@@ -87,6 +87,7 @@ export function parseVouchersResponse(body) {
 }
 
 export function getBeneficiaryErrorMessage(error) {
+  if (error?.name === "OrderingError") return error.message;
   if (error instanceof ContractResponseError) return error.message;
   const serverMessage = error?.response?.data?.message;
   if (typeof serverMessage === "string" && serverMessage.trim()) return serverMessage;

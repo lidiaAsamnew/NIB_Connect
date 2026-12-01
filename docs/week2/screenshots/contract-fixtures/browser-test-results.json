@@ -1,0 +1,87 @@
+{
+  "baseURL": "http://localhost:5173",
+  "fixtureEvidence": true,
+  "serverStarted": false,
+  "results": [
+    {
+      "name": "login, create, edit, and reload profile with exact authenticated API payloads",
+      "passed": true
+    },
+    {
+      "name": "profile view, backend description, custom sector/region, and cancel",
+      "passed": true
+    },
+    {
+      "name": "profile loading, load error/retry, validation, save error, and recovery",
+      "passed": true
+    },
+    {
+      "name": "404 profile remains an error by default",
+      "passed": true
+    },
+    {
+      "name": "central capability flags support confirmed description and 404 no-profile",
+      "passed": true
+    },
+    {
+      "name": "voucher status badges, decimal amount, provided dates, expiry, and details",
+      "passed": true
+    },
+    {
+      "name": "voucher empty state and actual zero counts",
+      "passed": true
+    },
+    {
+      "name": "an allocated voucher expires while the dashboard stays open",
+      "passed": true
+    },
+    {
+      "name": "an aborted profile request cannot expire the next page's session",
+      "passed": true
+    },
+    {
+      "name": "voucher loading, error/retry, and malformed response never becomes empty",
+      "passed": true
+    },
+    {
+      "name": "401 clears the session, shows expiry notice, and returns after login",
+      "passed": true
+    },
+    {
+      "name": "403 API response shows the restricted page",
+      "passed": true
+    },
+    {
+      "name": "non-owner role is blocked on all four private routes before module APIs",
+      "passed": true
+    },
+    {
+      "name": "unauthenticated users are redirected on all four private routes",
+      "passed": true
+    },
+    {
+      "name": "existing Week 1 public pages and protected placeholders remain intact",
+      "passed": true
+    },
+    {
+      "name": "responsive create/view/edit/vouchers and navigation at 320px",
+      "passed": true
+    },
+    {
+      "name": "responsive create/view/edit/vouchers and navigation at 390px",
+      "passed": true
+    },
+    {
+      "name": "responsive create/view/edit/vouchers and navigation at 768px",
+      "passed": true
+    },
+    {
+      "name": "responsive create/view/edit/vouchers and navigation at 1024px",
+      "passed": true
+    },
+    {
+      "name": "responsive create/view/edit/vouchers and navigation at 1366px",
+      "passed": true
+    }
+  ]
+}

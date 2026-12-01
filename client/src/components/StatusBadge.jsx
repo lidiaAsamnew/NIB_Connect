@@ -3,9 +3,9 @@ const STATUS = {
   ALLOCATED: ["Allocated", "bg-green-100 text-green-800"],
   COMMITTED_TO_ORDER: ["Committed to order", "bg-orange-100 text-orange-800"],
   REDEEMED_AND_SETTLED: ["Redeemed and settled", "bg-blue-100 text-blue-800"],
-  PLACED: ["Placed", "bg-blue-100 text-blue-800"],
-  DISPATCHED_IN_TRANSIT: ["Dispatched", "bg-orange-100 text-orange-800"],
-  DELIVERED_PENDING_HANDSHAKE: ["Delivered, pending OTP", "bg-amber-100 text-amber-900"],
+  PLACED: ["Placed", "bg-slate-100 text-slate-700"],
+  DISPATCHED_IN_TRANSIT: ["Dispatched", "bg-blue-100 text-blue-800"],
+  DELIVERED_PENDING_HANDSHAKE: ["Delivered, pending OTP", "bg-orange-100 text-orange-800"],
   VERIFIED_AND_CLEARED: ["Cleared", "bg-green-100 text-green-800"],
 };
 

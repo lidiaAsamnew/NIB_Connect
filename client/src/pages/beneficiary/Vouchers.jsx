@@ -3,17 +3,23 @@ import { Ticket } from "lucide-react";
 import AccessRestricted from "../../components/AccessRestricted";
 import PageHeader from "../../components/beneficiary/PageHeader";
 import Toast from "../../components/beneficiary/Toast";
+import DataPreview from "../../components/beneficiary/DataPreview";
+import { useBeneficiaryData } from "../../context/BeneficiaryDataContext";
 import VoucherCard from "../../components/beneficiary/VoucherCard";
 import VoucherRules from "../../components/beneficiary/VoucherRules";
 import VoucherSummary from "../../components/beneficiary/VoucherSummary";
 import { EmptyVouchers, ModuleError, VoucherSkeleton } from "../../components/beneficiary/ModuleState";
 import useBeneficiaryResource from "../../hooks/useBeneficiaryResource";
-import { getMyVouchers } from "../../services/voucherService.js";
 import { VOUCHER_STATUSES, formatVoucherAmount, formatVoucherDate, getVoucherAvailability } from "../../utils/beneficiary.js";
 import "../../styles/week2.css";
 
 export default function Vouchers() {
-  const resource = useBeneficiaryResource(getMyVouchers);
+  const { service, modeKey } = useBeneficiaryData();
+  return <VouchersContent key={modeKey} service={service} />;
+}
+
+function VouchersContent({ service }) {
+  const resource = useBeneficiaryResource(service.getMyVouchers);
   const [now, setNow] = useState(() => Date.now());
   const vouchers = resource.data;
 
@@ -37,6 +43,7 @@ export default function Vouchers() {
     <div className="w2-page">
       <Toast notice={resource.notice} onClose={resource.dismissNotice} />
       <PageHeader title="My Digital Vouchers" description="Use your allocated vouchers to purchase products from approved suppliers." icon={Ticket} />
+      <DataPreview />
       {resource.status === "loading" && <VoucherSkeleton />}
       {resource.status === "error" && <ModuleError title="Could not load your vouchers" message={resource.error} onRetry={resource.retry} />}
       {resource.status === "ready" && (

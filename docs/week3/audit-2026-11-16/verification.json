@@ -1,0 +1,471 @@
+{
+  "date": "2026-11-16",
+  "timezone": "Africa/Nairobi",
+  "verdict": "Partially implemented: working frontend demo; required backend integration is missing",
+  "unitTests": {
+    "passed": 19,
+    "failed": 0
+  },
+  "lint": "passed",
+  "productionBuild": "passed",
+  "browserChecks": [
+    "PASS catalog search, supplier/category filters, price sort, pagination",
+    "PASS product detail shows supplier, stock, discount and net price",
+    "PASS multiple products, quantity/stock/voucher/funds validation and five amount totals",
+    "PASS sample placement, success toast, My Orders, all four enum badges, detail and local reload persistence",
+    "PASS all five pages have no horizontal overflow at 320, 390, 768, 1024 and 1366 px",
+    "PASS unavailable product/order states and all five routes require login"
+  ],
+  "layoutChecks": [
+    {
+      "page": "products",
+      "width": 320,
+      "viewport": 320,
+      "content": 320
+    },
+    {
+      "page": "product-detail",
+      "width": 320,
+      "viewport": 320,
+      "content": 320
+    },
+    {
+      "page": "new-order",
+      "width": 320,
+      "viewport": 320,
+      "content": 320
+    },
+    {
+      "page": "my-orders",
+      "width": 320,
+      "viewport": 320,
+      "content": 320
+    },
+    {
+      "page": "order-detail",
+      "width": 320,
+      "viewport": 320,
+      "content": 320
+    },
+    {
+      "page": "products",
+      "width": 390,
+      "viewport": 390,
+      "content": 390
+    },
+    {
+      "page": "product-detail",
+      "width": 390,
+      "viewport": 390,
+      "content": 390
+    },
+    {
+      "page": "new-order",
+      "width": 390,
+      "viewport": 390,
+      "content": 390
+    },
+    {
+      "page": "my-orders",
+      "width": 390,
+      "viewport": 390,
+      "content": 390
+    },
+    {
+      "page": "order-detail",
+      "width": 390,
+      "viewport": 390,
+      "content": 390
+    },
+    {
+      "page": "products",
+      "width": 768,
+      "viewport": 768,
+      "content": 768
+    },
+    {
+      "page": "product-detail",
+      "width": 768,
+      "viewport": 768,
+      "content": 768
+    },
+    {
+      "page": "new-order",
+      "width": 768,
+      "viewport": 768,
+      "content": 768
+    },
+    {
+      "page": "my-orders",
+      "width": 768,
+      "viewport": 768,
+      "content": 768
+    },
+    {
+      "page": "order-detail",
+      "width": 768,
+      "viewport": 768,
+      "content": 768
+    },
+    {
+      "page": "products",
+      "width": 1024,
+      "viewport": 1024,
+      "content": 1024
+    },
+    {
+      "page": "product-detail",
+      "width": 1024,
+      "viewport": 1024,
+      "content": 1024
+    },
+    {
+      "page": "new-order",
+      "width": 1024,
+      "viewport": 1024,
+      "content": 1024
+    },
+    {
+      "page": "my-orders",
+      "width": 1024,
+      "viewport": 1024,
+      "content": 1024
+    },
+    {
+      "page": "order-detail",
+      "width": 1024,
+      "viewport": 1024,
+      "content": 1024
+    },
+    {
+      "page": "products",
+      "width": 1366,
+      "viewport": 1366,
+      "content": 1366
+    },
+    {
+      "page": "product-detail",
+      "width": 1366,
+      "viewport": 1366,
+      "content": 1366
+    },
+    {
+      "page": "new-order",
+      "width": 1366,
+      "viewport": 1366,
+      "content": 1366
+    },
+    {
+      "page": "my-orders",
+      "width": 1366,
+      "viewport": 1366,
+      "content": 1366
+    },
+    {
+      "page": "order-detail",
+      "width": 1366,
+      "viewport": 1366,
+      "content": 1366
+    }
+  ],
+  "backend": [
+    {
+      "method": "GET",
+      "path": "/api/health",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/products",
+      "status": 404
+    },
+    {
+      "method": "GET",
+      "path": "/api/vouchers/me",
+      "status": 404
+    },
+    {
+      "method": "GET",
+      "path": "/api/orders",
+      "status": 404
+    },
+    {
+      "method": "GET",
+      "path": "/api/orders/my",
+      "status": 404
+    },
+    {
+      "method": "POST",
+      "path": "/api/orders",
+      "status": 404
+    }
+  ],
+  "browserRequests": [
+    {
+      "method": "GET",
+      "path": "/api/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health"
+    }
+  ],
+  "pageErrors": [],
+  "scope": "Browser auth and health use isolated fixtures; ordering runs the existing local demo provider. No real order was placed. Existing npm browser suite is not claimed as passing."
+}

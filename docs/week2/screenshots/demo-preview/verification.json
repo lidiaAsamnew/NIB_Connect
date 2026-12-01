@@ -1,0 +1,11 @@
+{
+  "sampleData": true,
+  "checks": [
+    "Login, validation, create, cancel, edit, reload, and labelled sample mode",
+    "All voucher rules and usable controls at 320, 390, 768, 1024, and 1366 pixels; no demo API calls",
+    "Reset and switching back preserve existing authenticated API behavior and retry",
+    "Changing the signed-in owner isolates the preview mode and profile",
+    "All four private routes and wrong-role access remain protected"
+  ],
+  "passed": true
+}

@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { Bell, FileText, LayoutDashboard, LogOut, Menu, Package, Search, Ticket, User } from "lucide-react";
 import Logo from "../components/Logo";
 import { useAuth } from "../context/AuthContext";
 import useBackendStatus, { HEALTH_TEXT } from "../hooks/useBackendStatus";
+import { beneficiaryAvatar } from "../assets";
 
 const LINKS = [
   ["Dashboard", "/dashboard", LayoutDashboard],
@@ -20,8 +21,17 @@ export default function BeneficiaryLayout() {
   const [open, setOpen] = useState(false);
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const orderingPage = /^\/(products|orders)(\/|$)/.test(location.pathname);
   const { state } = useBackendStatus();
   const name = user?.fullName ?? "";
+  const showDemoAvatar = orderingPage && import.meta.env.DEV && user?.id === "mock-user-1";
+  const headerSearch = (event) => {
+    event.preventDefault();
+    const value = String(new FormData(event.currentTarget).get("query") ?? "").trim();
+    const target = location.pathname === "/orders" ? "/orders" : "/products";
+    navigate(value ? `${target}?search=${encodeURIComponent(value)}` : target);
+  };
 
   const handleLogout = () => {
     logout();
@@ -66,10 +76,10 @@ export default function BeneficiaryLayout() {
           </div>
           <div className="rounded-xl bg-white/10 p-3 text-xs">
             <div className="flex items-center gap-2 font-semibold">
-              <span aria-hidden="true" className={`size-2 rounded-full ${DOT[state]}`} />
-              {HEALTH_TEXT[state]}
+              <span aria-hidden="true" className={`size-2 rounded-full ${orderingPage && import.meta.env.DEV ? "bg-green-400" : DOT[state]}`} />
+              {orderingPage && import.meta.env.DEV ? "Ordering demo" : HEALTH_TEXT[state]}
             </div>
-            <div className="mt-1 truncate text-white/80">API: {import.meta.env.VITE_API_BASE_URL ?? "not set"}</div>
+            <div className="mt-1 truncate text-white/80">{orderingPage && import.meta.env.DEV ? "Sample products, vouchers and orders" : `API: ${import.meta.env.VITE_API_BASE_URL ?? "not set"}`}</div>
           </div>
         </div>
       </aside>
@@ -85,14 +95,14 @@ export default function BeneficiaryLayout() {
           >
             <Menu className="size-5" />
           </button>
-          <div className="relative max-w-md flex-1">
+          <form className="relative max-w-md flex-1" onSubmit={headerSearch}>
             <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-500" />
-            <input type="search" aria-label="Search" placeholder="Search..." className="h-11 w-full rounded-lg border border-slate-300 bg-slate-50 pl-9 pr-3 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand" />
-          </div>
+            <input type="search" name="query" aria-label="Search" placeholder={orderingPage ? location.pathname === "/orders" ? "Search orders…" : "Search products…" : "Search..."} className="h-11 w-full rounded-lg border border-slate-300 bg-slate-50 pl-9 pr-3 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand" />
+          </form>
           <div className="ml-auto flex items-center gap-4">
             <Bell aria-label="Notifications" className="size-5 text-slate-700" />
             <div className="flex items-center gap-2">
-              <span className="grid size-10 place-items-center rounded-full bg-mint-deep font-bold text-forest">{name.charAt(0).toUpperCase()}</span>
+              {showDemoAvatar ? <img src={beneficiaryAvatar} alt="" className="size-10 rounded-full object-cover" /> : <span className="grid size-10 place-items-center rounded-full bg-mint-deep font-bold text-forest">{name.charAt(0).toUpperCase()}</span>}
               <div className="hidden text-sm leading-tight sm:block">
                 <div className="font-semibold">{name}</div>
                 <div className="text-xs text-slate-600">Women Startup Owner</div>
