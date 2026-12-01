@@ -14,7 +14,8 @@
     { "key": "beneficiaryToken", "value": "" },
     { "key": "supplierId", "value": "" },
     { "key": "voucherId", "value": "" },
-    { "key": "orderId", "value": "" }
+    { "key": "orderId", "value": "" },
+    { "key": "deliveryOtp", "value": "" }
   ],
   "item": [
     {
@@ -266,6 +267,36 @@
                 "  pm.response.to.have.status(200);",
                 "  pm.expect(JSON.stringify(pm.response.json())).not.to.include('otpHash');",
                 "  pm.expect(JSON.stringify(pm.response.json())).not.to.include('otpSecureHash');",
+                "});"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Confirm delivery (beneficiary only)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{beneficiaryToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"otp\": \"{{deliveryOtp}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/orders/{{orderId}}/confirm-delivery"
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Successful confirmation never exposes OTP material', function () {",
+                "  pm.response.to.have.status(200);",
+                "  const body = JSON.stringify(pm.response.json());",
+                "  pm.expect(body).not.to.include('otpSecureHash');",
+                "  pm.expect(body).not.to.include('otpHash');",
                 "});"
               ]
             }

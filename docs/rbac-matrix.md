@@ -10,6 +10,7 @@ Frontend route guards do not replace these checks.
 | Vouchers | Read own | No access | Create/read all | Aggregate read-only |
 | Products | Read verified | Manage own | Read all | Aggregate read-only |
 | Orders | Create/read own | Read/dispatch own | Read all | Aggregate read-only |
+| Delivery confirmation | Confirm own orders | No access | No access | No access |
 | Settlements | Read own | Read own | Read all | Aggregate read-only |
 | Supplier verification | No access | Submit own | Approve/verify | No access |
 | Audit logs | No access | No access | Read | No access |
@@ -28,6 +29,8 @@ Frontend route guards do not replace these checks.
   role. Supplier verification writes are rate limited and transactionally
   audit logged.
 - Operator APIs provide read-only voucher, order, and escrow monitoring.
+- Delivery confirmation is limited to the owning startup beneficiary; suppliers
+  and operators are denied.
 - The beneficiary product catalog is restricted to active products from
   verified suppliers.
 - Authentication and role checks run before route handlers. Unknown
