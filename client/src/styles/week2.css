@@ -30,6 +30,14 @@
 .w2-owner-art { position: absolute; right: 0; bottom: -22px; width: 295px; height: 205px; object-fit: contain; object-position: bottom right; pointer-events: none; }
 
 .w2-panel { min-width: 0; border: 1px solid #e4eee9; border-radius: 16px; background: #fff; box-shadow: 0 2px 9px rgb(10 74 56 / 5%); }
+.w2-data-preview { display: flex; align-items: center; gap: 12px; min-width: 0; border: 1px solid #d8e7de; border-radius: 12px; padding: 14px 16px; background: #fff; color: #36594b; }
+.w2-data-preview--active { border-color: #a8d9bd; background: #effaf3; }
+.w2-data-preview > svg { flex: none; width: 22px; height: 22px; color: var(--color-brand); }
+.w2-data-preview > div { min-width: 0; }
+.w2-data-preview p { font-size: 12px; line-height: 1.7; }
+.w2-data-preview .w2-data-preview-title { color: #12352a; font-size: 13px; font-weight: 600; }
+.w2-data-preview-actions { display: flex; flex-wrap: wrap; flex: none; gap: 8px; margin-left: auto; }
+.w2-data-preview .w2-button { padding: 9px 12px; font-size: 12px; }
 .w2-panel h2, .w2-voucher-rules h2 { font-size: 17px; font-weight: 700; line-height: 1.45; }
 .w2-button { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 44px; border: 1px solid transparent; border-radius: 9px; padding: 10px 20px; background: var(--color-brand); color: #fff; font-size: 14px; font-weight: 600; line-height: 1.4; cursor: pointer; }
 .w2-button:hover { background: var(--color-brand-dark); }
@@ -171,6 +179,10 @@
 }
 
 @media (max-width: 700px) {
+  .w2-data-preview { flex-wrap: wrap; }
+  .w2-data-preview > div:not(.w2-data-preview-actions) { flex: 1; }
+  .w2-data-preview-actions { width: 100%; margin-left: 0; }
+  .w2-data-preview-actions .w2-button { flex: 1; }
   .w2-page-header--illustrated { min-height: 125px; padding-right: 180px; }
   .w2-owner-art { width: 195px; height: 145px; }
   .w2-summary-grid { gap: 10px; }

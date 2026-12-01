@@ -7,14 +7,20 @@ import PageHeader from "../../components/beneficiary/PageHeader";
 import ProfileForm from "../../components/beneficiary/ProfileForm";
 import ProfileSummary from "../../components/beneficiary/ProfileSummary";
 import Toast from "../../components/beneficiary/Toast";
+import DataPreview from "../../components/beneficiary/DataPreview";
+import { useBeneficiaryData } from "../../context/BeneficiaryDataContext";
 import { ModuleError, ProfileSkeleton } from "../../components/beneficiary/ModuleState";
 import useBeneficiaryResource from "../../hooks/useBeneficiaryResource";
 import { PROFILE_API_CONTRACT } from "../../services/beneficiaryContract.js";
-import { createStartupProfile, getStartupProfile, updateStartupProfile } from "../../services/startupProfileService.js";
 import "../../styles/week2.css";
 
 export default function StartupProfile() {
-  const resource = useBeneficiaryResource(getStartupProfile);
+  const { service, modeKey } = useBeneficiaryData();
+  return <StartupProfileContent key={modeKey} service={service} />;
+}
+
+function StartupProfileContent({ service }) {
+  const resource = useBeneficiaryResource(service.getStartupProfile);
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
@@ -32,7 +38,7 @@ export default function StartupProfile() {
     setSaveError("");
     resource.dismissNotice();
     try {
-      const writeProfile = profile ? updateStartupProfile : createStartupProfile;
+      const writeProfile = profile ? service.updateStartupProfile : service.createStartupProfile;
       const saved = await writeProfile(values, { signal: controller.signal });
       if (controller.signal.aborted) return;
       resource.replaceData(saved);
@@ -60,6 +66,7 @@ export default function StartupProfile() {
       >
         {showForm && <img src={ownerArtwork} alt="" className="w2-owner-art" />}
       </PageHeader>
+      <DataPreview />
       {resource.status === "loading" && <ProfileSkeleton />}
       {resource.status === "error" && <ModuleError title="Could not load your startup profile" message={resource.error} onRetry={resource.retry} />}
       {showForm && <ProfileForm profile={profile} descriptionWritable={PROFILE_API_CONTRACT.descriptionWritable} saving={saving} onSave={save} onCancel={profile ? () => { setEditing(false); setSaveError(""); resource.dismissNotice(); } : undefined} error={saveError} />}

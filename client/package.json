@@ -7,6 +7,11 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
+    "test:week2": "node --test tests/week2.test.js tests/week2-demo.test.js",
+    "test:week2:browser": "node tests/week2-browser.cjs",
+    "test:week2:demo:browser": "node tests/week2-demo-browser.cjs",
+    "test:week3": "node --test tests/week3.test.js",
+    "test:week3:browser": "node tests/week3-browser.cjs",
     "preview": "vite preview"
   },
   "dependencies": {
