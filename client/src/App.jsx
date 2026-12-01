@@ -12,6 +12,7 @@ import OperatorVouchersPage from "./pages/operator/OperatorVouchersPage";
 import OperatorSecurityEventsPage from "./pages/operator/OperatorSecurityEventsPage";
 import OperatorUsersPage from "./pages/operator/OperatorUsersPage";
 import OperatorNotificationsPage from "./pages/operator/OperatorNotificationsPage";
+import OperatorReconciliationPage from "./pages/operator/OperatorReconciliationPage";
 
 function LoginPage() {
   const { login, user, isLoading, error, sessionMessage } = useAuth();
@@ -196,6 +197,7 @@ function App() {
         <Route path="vouchers" element={<OperatorVouchersPage />} />
         <Route path="orders" element={<OperatorOrdersPage />} />
         <Route path="escrow" element={<OperatorEscrowPage />} />
+        <Route path="reconciliation" element={<OperatorReconciliationPage />} />
         <Route path="audit-logs" element={<AuditLogsPage />} />
         <Route path="security-events" element={<OperatorSecurityEventsPage />} />
         <Route path="notifications" element={<OperatorNotificationsPage />} />

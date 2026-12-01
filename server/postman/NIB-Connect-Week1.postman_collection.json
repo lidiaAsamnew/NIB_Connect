@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "NIB-Connect Authentication and Week 5 Operations",
-    "description": "Authentication, secured NIB operator APIs, user controls, voucher expiry, notifications, and audit review.",
+    "description": "Authentication, secured NIB operator APIs, user controls, voucher expiry, reconciliation, notifications, and audit review.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -15,7 +15,8 @@
     { "key": "supplierId", "value": "" },
     { "key": "userId", "value": "" },
     { "key": "voucherId", "value": "" },
-    { "key": "orderId", "value": "" }
+    { "key": "orderId", "value": "" },
+    { "key": "deliveryOtp", "value": "" }
   ],
   "item": [
     {
@@ -273,6 +274,36 @@
           }]
         },
         {
+          "name": "Confirm delivery (beneficiary only)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{beneficiaryToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"otp\": \"{{deliveryOtp}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/orders/{{orderId}}/confirm-delivery"
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Successful confirmation never exposes OTP material', function () {",
+                "  pm.response.to.have.status(200);",
+                "  const body = JSON.stringify(pm.response.json());",
+                "  pm.expect(body).not.to.include('otpSecureHash');",
+                "  pm.expect(body).not.to.include('otpHash');",
+                "});"
+              ]
+            }
+          }]
+        },
+        {
           "name": "Security events (filtered)",
           "request": {
             "method": "GET",
@@ -324,6 +355,14 @@
             "method": "POST",
             "header": [{ "key": "Authorization", "value": "Bearer {{operatorToken}}" }],
             "url": "{{baseUrl}}/api/ops/vouchers/expire-overdue"
+          }
+        },
+        {
+          "name": "Reconciliation monitoring (read-only)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{operatorToken}}" }],
+            "url": "{{baseUrl}}/api/ops/reconciliation"
           }
         },
         {

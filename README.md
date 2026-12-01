@@ -98,9 +98,8 @@ Operational notifications are written for supplier sign-ups, suspicious OTP
 security events, repeated failed-login spikes (five failures in 15 minutes,
 with a one-hour cooldown), and orders waiting for a delivery handshake beyond
 `HANDSHAKE_PENDING_ALERT_MINUTES` (default 60). The server checks pending
-handshake orders at startup and every five minutes. A future handshake route
-must record `SUSPICIOUS_OTP_ATTEMPT` or `OTP_BRUTE_FORCE_SUSPECTED` through
-`recordSecurityEvent` to activate the notification hook.
+handshake orders at startup and every five minutes. The delivery-confirmation
+route records suspicious and brute-force events through `recordSecurityEvent`.
 
 Import `server/postman/NIB-Connect-Week1.postman_collection.json` for
 authentication and Week 3/4 operator request examples. Set `operatorToken` and,
@@ -120,10 +119,23 @@ npx prisma migrate deploy
 npm run db:generate
 ```
 
-The delivery-confirmation endpoint and clearing service are not present in the
-shared Student 3 branch yet. OTP throttling, lockout, beneficiary-only
-authorization, and replay checks must be integrated with that implementation
-when it is available; this branch does not replace the clearing logic.
+`POST /api/orders/:id/confirm-delivery` accepts a six-digit OTP from the owning
+startup beneficiary only. Supplier and operator requests are denied. Submitted
+codes are SHA-256 hashed for handshake records and compared in constant time;
+the order stores only the issued OTP hash and expiry. Five failed attempts
+lock the order for ten minutes. Per-order, per-user, and per-IP attempt limits
+are enforced, and successful confirmation atomically marks the order cleared,
+settles its committed voucher, and records the escrow transactions.
+
+The local demo clearing adapter is disabled in production. A production
+deployment must inject a real idempotent clearing adapter through `createApp`;
+without one, confirmation fails closed with a service-unavailable response.
+This branch consumes the OTP hash and expiry written by the delivery workflow;
+it does not issue or deliver OTPs. See
+[docs/student4-week4-otp-security.md](./docs/student4-week4-otp-security.md)
+for the API contract, migration, and validation steps. OTP lockout, replay
+protection, and audit outcomes are covered by `server/test/deliveryHandshake.test.js`;
+there is not yet a beneficiary-facing OTP issuance or delivery flow.
 
 ## Week 5 operator administration
 
@@ -151,8 +163,12 @@ supplier or voucher.
 
 The audit viewer supports actor name/email, action, entity type, entity ID,
 date-range filters, pagination, and metadata display. Reconciliation remains
-read-only and awaits Student 3's endpoint/contract; this branch does not
-reimplement reconciliation or change financial amounts or clearing records.
+read-only at `/operator/reconciliation` and `GET /api/ops/reconciliation`.
+It compares voucher, order, and successful escrow records, flags stale
+beneficiary handshakes using `HANDSHAKE_PENDING_ALERT_MINUTES`, and never
+changes financial data. The endpoint follows the published Student 3 response
+shape while using this branch's Prisma schema; reconcile schema and clearing
+contracts before combining student branches.
 
 See [docs/rbac-matrix.md](./docs/rbac-matrix.md) for role policy and scope
 notes.
@@ -177,43 +193,49 @@ The Week 6 contribution statement is in
 [docs/student4-contribution-statement.md](./docs/student4-contribution-statement.md).
 
 Audit logs cover account registration/login, supplier decisions, voucher
-allocation/expiry, and user activation changes. Security events cover failed
-authentication, rate limits, authorization denials, and deactivated-account
-access. Sensitive credentials and OTP data are not included in logs. Operator
-pages include dashboard, supplier review, user management, voucher/order/escrow
-monitoring, audit history, security events, and notifications. Relevant API
-routes are listed in the endpoint tables above and the Week 4/5 sections.
+allocation/expiry, user activation changes, OTP attempt outcomes, and order
+clearing. Security events cover failed authentication, rate limits,
+authorization denials, and deactivated-account access. OTP values and hashes
+are not included in audit metadata. Operator pages include dashboard, supplier
+review, user management, voucher/order/escrow monitoring, reconciliation,
+audit history, security events, and notifications. The delivery-confirmation
+route and read-only reconciliation API are described in the Week 4/5 sections.
 
 Security-event creation also writes a `SECURITY_EVENT_CREATED` audit entry
 containing only the event type. Login failures use the `USER_LOGIN_FAILED`
-action. Remaining business-action audit entries depend on their corresponding
-supplier product, order, delivery-confirmation, and clearing APIs being
-integrated.
+action. The current branch does not include supplier product-management or
+order dispatch/creation APIs, so their business actions cannot yet be audited
+or tested here.
 
 ### Deployment security checklist
 
 - Set `NODE_ENV=production` and use a unique `JWT_SECRET` of at least 32
   characters; never use values from `.env.example`.
-- Set `CLIENT_ORIGIN` to the exact deployed frontend origin.
+- Set `CLIENT_ORIGIN` to the exact deployed HTTPS frontend origin. The server
+  refuses missing, non-HTTPS, localhost, and wildcard origins in production.
 - Keep `.env` files out of version control; `.env.example` contains placeholders.
 - Leave `TRUSTED_PROXY_CIDRS` empty for direct connections. Behind a reverse
   proxy, set it only to a comma-separated list of actual trusted proxy
   IPs/CIDRs and block direct untrusted access to the app.
-- Keep Helmet and authentication rate limiting enabled.
+- Keep Helmet and authentication rate limiting enabled. Rate-limit counters
+  are process-local; use a shared store before running multiple app instances.
 - Configure production database credentials outside source control and apply
   checked-in migrations with `npx prisma migrate deploy`.
-- No mock OTP endpoint is present in this branch. Recheck any teammate
-  delivery-confirmation implementation before deployment.
+- Configure and test a real idempotent clearing adapter before enabling
+  production delivery confirmation. The built-in demo adapter fails closed.
 - The production error handler returns a generic response and avoids logging
   raw exception details.
-- No live backend/frontend deployment URLs are available in this branch.
+- No live backend/frontend deployment URLs or database were available for
+  production validation.
 
 ### Known limitations
 
-Delivery-confirmation OTP throttling, lockout, beneficiary-only authorization,
-and replay prevention await Student 3's implementation. Reconciliation awaits
-its API/contract. Supplier product-management, supplier order-dispatch, and
-full EU reporting test cases require the relevant teammate branches to be
-reviewed and integrated. The Week 6 matrix marks these as blocked rather than
-claiming they passed. Run `npm test` in `server/` and `npm run build` in
-`client/` for the currently integrated code.
+OTP verification, throttling, lockout, beneficiary-only authorization,
+replay prevention, and reconciliation are implemented and covered by local
+API tests. OTP issuance/delivery, a production clearing adapter, supplier
+product-management, order dispatch/creation, and full EU reporting remain
+outside this branch. Student 3's latest branch uses a different server
+module/schema layout; do not merge it wholesale without reconciling shared
+routes, schema, and migrations. Live database/deployment checks, screenshots,
+and the final demo recording remain outstanding. Run `npm test` in `server/`
+and `npm run lint` plus `npm run build` in `client/` for local validation.

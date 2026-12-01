@@ -10,6 +10,7 @@ const navigation = [
   { to: "/operator/vouchers", label: "Vouchers" },
   { to: "/operator/orders", label: "Orders" },
   { to: "/operator/escrow", label: "Escrow" },
+  { to: "/operator/reconciliation", label: "Reconciliation" },
   { to: "/operator/security-events", label: "Security events" },
   { to: "/operator/notifications", label: "Notifications", showUnreadCount: true },
   { to: "/operator/audit-logs", label: "Audit logs" },

@@ -28,4 +28,5 @@ export const operationsService = {
   listOrders: (params) => get("/ops/orders", params),
   getOrder: (id) => get(`/ops/orders/${id}`),
   getEscrowSummary: () => get("/ops/escrow-summary"),
+  getReconciliation: () => get("/ops/reconciliation"),
 };

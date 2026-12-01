@@ -7,13 +7,19 @@ const { createAuditRouter } = require("./routes/auditRoutes");
 const { createOperatorRouter } = require("./routes/operatorRoutes");
 const { createOperationsRouter } = require("./routes/operationsRoutes");
 const { createNotificationRouter } = require("./routes/notificationRoutes");
+const { createOrderRouter } = require("./routes/orderRoutes");
 const { createProductRouter } = require("./routes/productRoutes");
 const { createSecurityEventRouter } = require("./routes/securityEventRoutes");
 const { createUserRouter } = require("./routes/userRoutes");
 const { createVoucherRouter } = require("./routes/voucherRoutes");
 const { recordSecurityEvent } = require("./services/securityEventService");
 
-function createApp({ prisma, jwtSecret = process.env.JWT_SECRET, jwtExpiresIn = process.env.JWT_EXPIRES_IN || "1d" }) {
+function createApp({
+  prisma,
+  jwtSecret = process.env.JWT_SECRET,
+  jwtExpiresIn = process.env.JWT_EXPIRES_IN || "1d",
+  clearOrder,
+}) {
   if (!prisma) {
     throw new Error("A Prisma client must be provided to create the app.");
   }
@@ -35,7 +41,11 @@ function createApp({ prisma, jwtSecret = process.env.JWT_SECRET, jwtExpiresIn = 
     app.set("trust proxy", trustedProxyCidrs);
   }
 
-  const clientOrigin = process.env.CLIENT_ORIGIN || "http://localhost:5173";
+  const configuredClientOrigin = process.env.CLIENT_ORIGIN?.trim();
+  if (process.env.NODE_ENV === "production" && !configuredClientOrigin) {
+    throw new Error("CLIENT_ORIGIN must be explicitly configured in production.");
+  }
+  const clientOrigin = configuredClientOrigin || "http://localhost:5173";
   let parsedClientOrigin;
   try {
     parsedClientOrigin = new URL(clientOrigin);
@@ -44,6 +54,19 @@ function createApp({ prisma, jwtSecret = process.env.JWT_SECRET, jwtExpiresIn = 
   }
   if (clientOrigin === "*" || parsedClientOrigin.origin !== clientOrigin) {
     throw new Error("CLIENT_ORIGIN must be one exact origin, without a path or wildcard.");
+  }
+  if (process.env.NODE_ENV === "production" && parsedClientOrigin.protocol !== "https:") {
+    throw new Error("CLIENT_ORIGIN must use HTTPS in production.");
+  }
+  if (
+    process.env.NODE_ENV === "production" &&
+    (parsedClientOrigin.hostname === "localhost" ||
+      parsedClientOrigin.hostname.endsWith(".localhost") ||
+      parsedClientOrigin.hostname === "127.0.0.1" ||
+      parsedClientOrigin.hostname === "[::1]" ||
+      parsedClientOrigin.hostname === "::1")
+  ) {
+    throw new Error("CLIENT_ORIGIN must use a deployed frontend host in production.");
   }
 
   app.disable("x-powered-by");
@@ -86,6 +109,7 @@ function createApp({ prisma, jwtSecret = process.env.JWT_SECRET, jwtExpiresIn = 
   app.use("/api/operator", createOperatorRouter({ prisma, jwtSecret }));
   app.use("/api/ops", createOperationsRouter({ prisma, jwtSecret }));
   app.use("/api/notifications", createNotificationRouter({ prisma, jwtSecret }));
+  app.use("/api/orders", createOrderRouter({ prisma, jwtSecret, clearOrder }));
   app.use("/api/products", createProductRouter({ prisma, jwtSecret }));
   app.use("/api/audit-logs", createAuditRouter({ prisma, jwtSecret }));
   app.use("/api/security-events", createSecurityEventRouter({ prisma, jwtSecret }));

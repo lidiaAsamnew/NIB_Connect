@@ -2,7 +2,7 @@
 
 ## Scope and method
 
-The Week 6 branch, based on the Week 5 integration branch, was tested locally
+The Week 6 branch, based on the Week 4–5 integration branch, was tested locally
 with `npm test` and reviewed for authentication, authorization, input handling,
 audit/security-event logging, notification ownership, session expiry, and
 deployment settings.
@@ -11,14 +11,16 @@ against a deployed database or live infrastructure.
 
 ## Validation run
 
-- `server/npm test`: 22 tests passed.
+- `server/npm test`: 36 tests passed.
 - `client/npm run lint`: passed.
 - `client/npm run build`: passed.
-- `npx prisma validate`: passed.
-- Postman collection JSON parse and `git diff --check`: passed.
-- Local browser checks: mocked expired-token 401 and deactivated-account 403
-  both cleared session storage, redirected to sign-in, and showed the expected
-  message.
+- `npx prisma validate`: passed using a placeholder URL; no database
+  connection or migration was attempted.
+- Postman collection JSON parse, staged/unstaged `git diff --check`, and a
+  scan of built assets for server-secret names/placeholders: passed.
+- Local browser checks previously verified mocked expired-token 401 and
+  deactivated-account 403 handling. They were not repeated after the Week 4–5
+  merge; final integrated browser/demo evidence remains outstanding.
 
 ## Results
 
@@ -39,23 +41,26 @@ against a deployed database or live infrastructure.
 | 13 | Inspect tracked files for `.env` | Local environment file is ignored and not tracked | PASS: `server/.env` is ignored and not tracked. |
 | 14 | Search application code for raw SQL and frontend HTML injection | No unsafe raw-query or HTML-injection API is present | PASS by source scan; Prisma filter use and React text rendering are used. |
 | 15 | Search the built frontend bundle for server environment secrets | No JWT/database secret names or placeholders appear in public assets | PASS: production assets contain no `JWT_SECRET`, `DATABASE_URL`, `SHADOW_DATABASE_URL`, or placeholder secret string. |
-| 16 | Brute-force or replay a delivery OTP | Rate-limited/locked and replay denied | BLOCKED: delivery-confirmation implementation is not present; do not simulate against a substitute endpoint. |
-| 17 | Read another user's order or settlement, or settle uncleared funds | Denied / settlement blocked | BLOCKED: the corresponding owner-scoped and clearing APIs are not present in this branch. |
-| 18 | Confirm mock OTP is disabled in production | No production mock endpoint | No mock OTP endpoint is present in this branch. Recheck after teammate delivery code is integrated. |
-| 19 | Check live CORS, production secrets, database migration, and deployment behavior | Production configuration is restricted and healthy | NOT RUN: no deployment environment or live URLs were supplied. |
+| 16 | Brute-force or replay a delivery OTP | Rate-limited/locked and replay denied | PASS in `server/test/deliveryHandshake.test.js`: five failures lock the order; replay is rejected; OTP attempt audits exclude the code/hash. |
+| 17 | Confirm another startup's order or clear without a valid provider result | Denied / no financial state change | PASS in `server/test/deliveryHandshake.test.js`: non-beneficiary denied; invalid provider results do not settle the order or voucher. |
+| 18 | Confirm the demo clearing adapter fails closed in production | No mock clearing in production | PASS in `server/test/deliveryHandshake.test.js`; OTP issuance/delivery itself is not implemented. |
+| 19 | Configure production CORS origin | Missing, HTTP, localhost origins rejected; exact HTTPS deployed origin accepted | PASS in `server/test/auth.test.js`; no live browser-origin test was run. |
+| 20 | Check live production secrets, database migration, and deployment behavior | Production deployment is restricted and healthy | NOT RUN: no deployment environment or live URLs were supplied. |
 
 ## Audit-event coverage
 
 The current branch writes `USER_REGISTERED`, `USER_LOGIN_SUCCESS`,
 `USER_LOGIN_FAILED`, `SUPPLIER_VERIFIED`, `SUPPLIER_UNVERIFIED`,
 `VOUCHER_ALLOCATED`, `VOUCHER_EXPIRED`, `USER_DEACTIVATED`, `USER_ACTIVATED`,
-and `SECURITY_EVENT_CREATED` audit actions.
+`OTP_ATTEMPT_FAILED`, `OTP_ATTEMPT_SUCCESS`, `ORDER_CLEARED`,
+`DELIVERY_HANDSHAKE_SUCCEEDED`, and `SECURITY_EVENT_CREATED` audit actions.
+Tests assert successful/failed OTP audit coverage and verify audit data does
+not contain OTP values or hashes. Security events are also stored in the
+separate `SecurityEvent` table.
 
-`SUPPLIER_PROFILE_CREATED`, product lifecycle actions, order lifecycle and
-clearing actions, and OTP attempt outcomes cannot be completed or verified
-until the corresponding teammate APIs are integrated. Security events are
-stored in the separate `SecurityEvent` table; no synthetic audit event is
-created for a missing delivery/clearing action.
+Supplier product lifecycle and supplier order creation/dispatch/arrival
+actions remain unavailable because their routes are not present in this
+branch. They are blocked integration work, not passing RBAC cases.
 
 ## Security finding addressed
 
@@ -63,13 +68,15 @@ Request-based security events now record `req.ip`. Express trusts forwarded
 addresses only for the explicit `TRUSTED_PROXY_CIDRS` allowlist; it does not
 trust forwarded headers by default. Production deployments must configure the
 actual proxy CIDRs and prevent direct untrusted access to the application.
-Production error responses remain generic, and production logs omit raw error
-objects.
+Production also requires an explicit exact HTTPS `CLIENT_ORIGIN` and rejects
+localhost origins. Production error responses remain generic, and production
+logs omit raw error objects.
 
 ## Limitations
 
 The automated API suite uses mocked database behavior, so it is not a
-substitute for a deployed MySQL test. OTP brute-force/replay controls,
-order/settlement ownership checks, and reconciliation require the missing
-teammate APIs. Live deployment checks, browser XSS payload tests, screenshots,
-and a demo recording remain to be completed during final integration.
+substitute for a deployed MySQL test. OTP issuance/delivery and a real
+production clearing adapter remain outstanding. Supplier product/order
+lifecycle APIs and full EU reporting require team integration. Live deployment
+checks, final integrated browser checks, browser XSS payload tests, screenshots,
+and a demo recording remain to be completed.

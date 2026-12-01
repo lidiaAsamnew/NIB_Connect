@@ -304,6 +304,45 @@ test("current-user route requires a valid token and returns a safe profile", asy
   account.isActive = true;
 });
 
+test("production requires an explicit non-local frontend origin", () => {
+  const previousNodeEnv = process.env.NODE_ENV;
+  const previousClientOrigin = process.env.CLIENT_ORIGIN;
+  process.env.NODE_ENV = "production";
+  try {
+    delete process.env.CLIENT_ORIGIN;
+    assert.throws(
+      () => createApp({ prisma, jwtSecret }),
+      /CLIENT_ORIGIN must be explicitly configured in production/,
+    );
+
+    process.env.CLIENT_ORIGIN = "http://nib-connect.example.test";
+    assert.throws(
+      () => createApp({ prisma, jwtSecret }),
+      /CLIENT_ORIGIN must use HTTPS in production/,
+    );
+
+    process.env.CLIENT_ORIGIN = "https://localhost:5173";
+    assert.throws(
+      () => createApp({ prisma, jwtSecret }),
+      /CLIENT_ORIGIN must use a deployed frontend host in production/,
+    );
+
+    process.env.CLIENT_ORIGIN = "https://nib-connect.example.test";
+    assert.doesNotThrow(() => createApp({ prisma, jwtSecret }));
+  } finally {
+    if (previousNodeEnv === undefined) {
+      delete process.env.NODE_ENV;
+    } else {
+      process.env.NODE_ENV = previousNodeEnv;
+    }
+    if (previousClientOrigin === undefined) {
+      delete process.env.CLIENT_ORIGIN;
+    } else {
+      process.env.CLIENT_ORIGIN = previousClientOrigin;
+    }
+  }
+});
+
 test("role guard blocks a logged-in user with the wrong role", async () => {
   const login = await request("/api/auth/login", {
     method: "POST",
