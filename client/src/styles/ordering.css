@@ -1,4 +1,56 @@
 .commerce-page { position: relative; isolation: isolate; }
+.commerce-order-state { display: flex; justify-content: flex-end; margin: -8px 0 14px; }
+.commerce-otp-panel, .commerce-clearing-receipt { width: min(780px, 100%); margin: 18px auto 0; padding: clamp(18px, 3vw, 30px); }
+.commerce-otp-heading { display: flex; align-items: flex-start; gap: 14px; }
+.commerce-otp-heading > span { display: grid; flex: none; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: #dff5e9; color: #07804b; }
+.commerce-otp-heading svg { width: 23px; height: 23px; }
+.commerce-otp-heading h2 { color: #104b37; font-size: 19px; font-weight: 700; }
+.commerce-otp-heading p { margin-top: 5px; color: #3c6053; font-size: 12px; line-height: 1.7; }
+.commerce-otp-demo { margin-top: 16px; border: 1px solid #d9e8b8; border-radius: 9px; padding: 10px 12px; background: #f8fbe9; color: #546334; font-size: 11px; line-height: 1.7; }
+.commerce-otp-panel form { display: grid; justify-items: center; gap: 14px; margin-top: 18px; }
+.commerce-otp-input { width: min(360px, 100%); min-height: 54px; border: 1px solid #cadbd1; border-radius: 9px; background: #fff; text-align: center; font-size: 21px; font-weight: 700; letter-spacing: .32em; color: #123e2f; }
+.commerce-otp-input::placeholder { color: #899b91; font-size: 13px; font-weight: 400; letter-spacing: normal; }
+.commerce-otp-expiry { display: flex; align-items: center; gap: 7px; color: #b36200; font-size: 12px; font-weight: 600; }
+.commerce-otp-expiry svg { width: 16px; height: 16px; }
+.commerce-otp-expiry.is-expired { color: #a32323; }
+.commerce-confirm-button, .commerce-receipt-orders { width: min(360px, 100%); justify-content: center; }
+.commerce-confirm-button:disabled { cursor: not-allowed; opacity: .58; }
+.commerce-otp-error { width: min(520px, 100%); border: 1px solid #f5caca; border-radius: 9px; padding: 13px 16px; background: #fff0f0; color: #a32323; text-align: center; }
+.commerce-otp-error strong { font-size: 14px; }
+.commerce-otp-error p { margin-top: 4px; font-size: 12px; line-height: 1.6; }
+.commerce-voucher-status { display: grid; gap: 7px; border-top: 1px solid #e1ece5; padding-top: 14px; color: #426050; font-size: 11px; }
+.commerce-voucher-status > span { width: fit-content; }
+.commerce-receipt-success { display: grid; justify-items: center; gap: 7px; text-align: center; }
+.commerce-receipt-success svg { width: 48px; height: 48px; color: #0a9b58; }
+.commerce-receipt-success h2 { color: #104b37; font-size: clamp(18px, 3vw, 24px); font-weight: 700; }
+.commerce-receipt-success p { color: #426050; font-size: 12px; line-height: 1.7; }
+.commerce-receipt-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 24px; border-bottom: 1px solid #e1ece5; padding-bottom: 12px; }
+.commerce-receipt-heading h3 { font-size: 15px; font-weight: 700; }
+.commerce-receipt-grid { display: grid; gap: 0; margin-top: 8px; }
+.commerce-receipt-grid > div { display: grid; grid-template-columns: minmax(130px, .8fr) minmax(0, 1.2fr); gap: 14px; border-bottom: 1px solid #edf2ee; padding: 9px 0; font-size: 12px; line-height: 1.6; }
+.commerce-receipt-grid dt { color: #526d62; }
+.commerce-receipt-grid dd { color: #173d2f; font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+.commerce-receipt-orders { margin: 20px auto 0; }
+.commerce-notification-mark-all { min-height: 44px; padding: 8px 12px; color: #087349; font-size: 12px; font-weight: 600; text-decoration: underline; }
+.commerce-notifications { overflow: hidden; }
+.commerce-notifications ul { display: grid; }
+.commerce-notifications li + li { border-top: 1px solid #e6eee9; }
+.commerce-notifications li.is-unread { background: #f1faf5; }
+.commerce-notifications li > button { display: grid; grid-template-columns: 42px minmax(0, 1fr) auto 9px; align-items: center; gap: 13px; width: 100%; min-height: 82px; padding: 14px 18px; text-align: left; }
+.commerce-notifications li > button:disabled { cursor: default; }
+.commerce-notification-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #e1f0e8; color: #087349; }
+.commerce-notification-icon svg { width: 20px; height: 20px; }
+.commerce-notification-copy { display: grid; gap: 4px; min-width: 0; }
+.commerce-notification-copy strong { color: #173d2f; font-size: 13px; }
+.commerce-notification-copy > span { color: #4d685a; font-size: 11px; line-height: 1.6; }
+.commerce-notifications time { color: #6d8176; font-size: 10px; }
+.commerce-unread-dot { width: 8px; height: 8px; border-radius: 50%; background: #ec4848; }
+.commerce-notifications-empty { display: grid; justify-items: center; gap: 9px; padding: 48px 18px; text-align: center; }
+.commerce-notifications-empty svg { width: 32px; height: 32px; color: #087349; }
+.commerce-notifications-empty h2 { font-size: 16px; font-weight: 700; }
+.commerce-notifications-empty p, .commerce-notification-error { color: #526d62; font-size: 12px; }
+.commerce-notification-error { margin-bottom: 14px; }
+.commerce-notification-error button { color: #087349; font-weight: 600; text-decoration: underline; }
 .commerce-page::before, .commerce-page::after { content: ""; position: absolute; z-index: -1; pointer-events: none; background: url("../assets/ordering-leaves.webp") center / contain no-repeat; mix-blend-mode: multiply; }
 .commerce-page::before { top: -8px; right: -16px; width: 185px; height: 155px; opacity: .24; }
 .commerce-page::after { bottom: -20px; left: -26px; width: 140px; height: 120px; opacity: .12; transform: rotate(-26deg); }
@@ -189,6 +241,12 @@
   .commerce-order-detail-grid > .commerce-order-summary { grid-column: auto; }
 }
 @media (max-width: 599px) {
+  .commerce-receipt-grid > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .commerce-receipt-grid dd { text-align: left; }
+  .commerce-notifications li > button { grid-template-columns: 38px minmax(0, 1fr) 8px; gap: 10px; padding: 13px 12px; }
+  .commerce-notification-icon { width: 36px; height: 36px; }
+  .commerce-notifications time { grid-column: 2; grid-row: 2; }
+  .commerce-unread-dot { grid-column: 3; grid-row: 1; }
   .commerce-catalog { padding: 12px; }
   .commerce-product-grid, .commerce-filters, .commerce-orders-filters { grid-template-columns: minmax(0, 1fr); }
   .commerce-product-copy h2, .commerce-description { min-height: 0; }

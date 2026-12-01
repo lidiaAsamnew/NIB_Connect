@@ -28,6 +28,17 @@ export function AuthProvider({ children }) {
     };
   }, []);
 
+  useEffect(() => {
+    const handleExpiredSession = () => {
+      removeToken();
+      setUser(null);
+      setIsLoading(false);
+      setSessionExpired(true);
+    };
+    window.addEventListener("nib:session-expired", handleExpiredSession);
+    return () => window.removeEventListener("nib:session-expired", handleExpiredSession);
+  }, []);
+
   const login = useCallback(async (identifier, password) => {
     const { accessToken, user: me } = await authService.login(identifier, password);
     setToken(accessToken);

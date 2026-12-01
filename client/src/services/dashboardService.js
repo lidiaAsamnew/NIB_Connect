@@ -44,12 +44,13 @@ export function summarize(vouchers, orders) {
     ...order,
     id: String(order.id ?? order.orderId ?? ""),
     createdAt: order.createdAt ?? order.orderDate ?? "",
+    voucherStatus: order.voucherStatus ?? vouchers.find((voucher) => String(voucher.id) === String(order.voucherId))?.status,
     supplierLabel: (order.items ?? []).map((item) => item.supplier?.name).filter(Boolean).filter((name, index, list) => list.indexOf(name) === index).join(", ") || order.supplierName || "Supplier details unavailable",
   })).filter((order) => order.id);
   const byStatus = (status) => normalizedOrders.filter((order) => order.status === status).length;
   const discountsMinor = normalizedOrders.reduce((sum, order) => sum + (Number.isFinite(order.discountMinor) ? order.discountMinor : 0), 0);
   const clearedMinor = normalizedOrders.filter((order) => order.status === "VERIFIED_AND_CLEARED").reduce((sum, order) => sum + (Number.isFinite(order.netMinor) ? order.netMinor : 0), 0);
-  const recentOrders = [...normalizedOrders].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)).slice(0, 5);
+  const recentOrders = [...normalizedOrders].sort((a, b) => Date.parse(b.clearedAt ?? b.createdAt) - Date.parse(a.clearedAt ?? a.createdAt)).slice(0, 5);
   return {
     vouchers: {
       allocated: activeVouchers.reduce((sum, voucher) => sum + amountOf(voucher), 0),
@@ -65,6 +66,7 @@ export function summarize(vouchers, orders) {
       pendingOtp: byStatus("DELIVERED_PENDING_HANDSHAKE"),
       cleared: byStatus("VERIFIED_AND_CLEARED"),
       pendingOrder: normalizedOrders.find((order) => order.status === "DELIVERED_PENDING_HANDSHAKE") ?? null,
+      latestOrder: recentOrders[0] ?? null,
     },
     savingsMinor: discountsMinor,
     clearedMinor,

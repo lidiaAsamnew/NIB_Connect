@@ -12,6 +12,7 @@
     "test:week2:demo:browser": "node tests/week2-demo-browser.cjs",
     "test:week3": "node --test tests/week3.test.js",
     "test:week3:browser": "node tests/week3-browser.cjs",
+    "test:week6:browser": "node tests/week6-browser.cjs",
     "preview": "vite preview"
   },
   "dependencies": {

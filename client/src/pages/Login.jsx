@@ -17,7 +17,8 @@ export default function Login() {
   const [serverError, setServerError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  const destination = location.state?.from?.pathname || "/dashboard";
+  const from = location.state?.from;
+  const destination = from ? `${from.pathname ?? "/dashboard"}${from.search ?? ""}${from.hash ?? ""}` : "/dashboard";
   const notice = location.state?.registered
     ? "Account created. Please log in."
     : location.state?.expired
