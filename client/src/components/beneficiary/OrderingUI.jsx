@@ -83,7 +83,7 @@ export function OrderTotals({ amounts, currency, voucherId, preview = false, inv
 export function OrderTimeline({ status }) {
   const reached = ORDER_STATUSES.indexOf(status);
   const labels = ["Order placed", "Dispatched", "Delivery", "Delivery handshake"];
-  return <section className="w2-panel commerce-timeline"><h2>Order Timeline</h2><ol>{labels.map((label, index) => <li key={label} className={index <= reached ? "commerce-step-complete" : ""} aria-current={index === reached ? "step" : undefined}><span>{index <= reached ? <CircleCheck aria-hidden="true" /> : <span className="commerce-step-circle" />}</span><strong>{label}</strong><p>{index <= reached ? "Status reached" : "Pending update"}</p></li>)}</ol><p className="commerce-summary-note">Dispatch and delivery updates will appear here. Delivery verification will be available in a later module.</p></section>;
+  return <section className="w2-panel commerce-timeline"><h2>Order Timeline</h2><ol>{labels.map((label, index) => <li key={label} className={index <= reached ? "commerce-step-complete" : ""} aria-current={index === reached ? "step" : undefined}><span>{index <= reached ? <CircleCheck aria-hidden="true" /> : <span className="commerce-step-circle" />}</span><strong>{label}</strong><p>{index <= reached ? "Status reached" : "Pending update"}</p></li>)}</ol><p className="commerce-summary-note">{status === "DELIVERED_PENDING_HANDSHAKE" ? "Enter the delivery OTP above to complete the handshake and clear this order." : status === "VERIFIED_AND_CLEARED" ? "Delivery has been verified and the voucher settlement recorded." : "Dispatch and delivery updates will appear here."}</p></section>;
 }
 
 export function ProductHighlights({ highlights }) {

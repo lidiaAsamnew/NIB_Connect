@@ -52,7 +52,7 @@ export function createOrderingDemoProvider(ownerId, { storage, delay = 180, now 
     const orders = ["PLACED", "DISPATCHED_IN_TRANSIT", "DELIVERED_PENDING_HANDSHAKE", "VERIFIED_AND_CLEARED"].map((status, index) => {
       const product = products[index];
       const amounts = calculateLine(product, 2);
-      return { id: `ORD-DEMO-00${index + 1}`, ownerId, status, createdAt: new Date(timestamp - (index + 1) * 86400000).toISOString(), currency: "ETB", ...amounts, voucherId: `DEMO-VCH-20${index + 1}`, items: [{ productId: product.id, name: product.name, imageKey: product.imageKey, supplier: clone(product.supplier), quantity: 2, unitPriceMinor: product.unitPriceMinor, discountPercent: product.discountPercent, ...amounts }] };
+      return { id: `ORD-DEMO-00${index + 1}`, ownerId, status, createdAt: new Date(timestamp - (index + 1) * 86400000).toISOString(), currency: "ETB", ...amounts, voucherId: `DEMO-VCH-20${index + 1}`, otpExpiresAt: status === "DELIVERED_PENDING_HANDSHAKE" ? new Date(timestamp + 10 * 60000).toISOString() : null, items: [{ productId: product.id, name: product.name, imageKey: product.imageKey, supplier: clone(product.supplier), quantity: 2, unitPriceMinor: product.unitPriceMinor, discountPercent: product.discountPercent, ...amounts }] };
     });
     return { products, vouchers, orders };
   };
@@ -79,6 +79,26 @@ export function createOrderingDemoProvider(ownerId, { storage, delay = 180, now 
     getPlacementData: async ({ signal } = {}) => { await pause(signal); const data = read(); return clone({ products: data.products, vouchers: data.vouchers }); },
     getOrders: async ({ signal } = {}) => { await pause(signal); return clone(read().orders.filter((order) => order.ownerId === ownerId)); },
     getOrder: async (id, { signal } = {}) => { await pause(signal); return clone(read().orders.find((order) => order.id === id && order.ownerId === ownerId) ?? null); },
+    confirmDelivery: async (id, otp, { signal } = {}) => {
+      await pause(signal);
+      const data = read();
+      const order = data.orders.find((entry) => entry.id === id && entry.ownerId === ownerId);
+      if (!order) throw new OrderingError("This order is unavailable.");
+      if (order.status === "VERIFIED_AND_CLEARED") throw new OrderingError("This order has already been verified and cleared.");
+      if (order.status !== "DELIVERED_PENDING_HANDSHAKE") throw new OrderingError("Delivery confirmation is not available yet.");
+      if (otp === "999999") throw new OrderingError("OTP_EXPIRED");
+      if (otp !== "123456") throw new OrderingError("INVALID_OTP");
+      const clearedAt = new Date(now()).toISOString();
+      const supplier = order.items[0]?.supplier?.name ?? "Supplier";
+      order.status = "VERIFIED_AND_CLEARED";
+      order.otpExpiresAt = null;
+      order.clearedAt = clearedAt;
+      order.clearingReference = `DEMO-TXN-${id.slice(-3)}-${now()}`;
+      const voucher = data.vouchers.find((entry) => entry.id === order.voucherId);
+      if (voucher) voucher.status = "REDEEMED_AND_SETTLED";
+      write(data);
+      return clone({ order, receipt: { orderId: order.id, supplierName: supplier, startupBusinessName: "Demo Startup", grossMinor: order.grossMinor, discountMinor: order.discountMinor, netMinor: order.netMinor, voucherId: order.voucherId, voucherStatus: "REDEEMED_AND_SETTLED", orderStatus: "VERIFIED_AND_CLEARED", clearingReference: order.clearingReference, clearedAt } });
+    },
     placeOrder: async (draft, { signal } = {}) => {
       await pause(signal);
       const data = read();

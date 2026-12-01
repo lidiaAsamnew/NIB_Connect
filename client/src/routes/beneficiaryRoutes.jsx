@@ -4,7 +4,7 @@ import BeneficiaryLayout from "../layouts/BeneficiaryLayout";
 import BeneficiaryDataProvider from "../context/BeneficiaryDataContext";
 import OrderingProvider from "../context/OrderingContext";
 import Dashboard from "../pages/beneficiary/Dashboard";
-import Placeholder from "../pages/beneficiary/Placeholder";
+import Notifications from "../pages/beneficiary/Notifications";
 import StartupProfile from "../pages/beneficiary/StartupProfile";
 import Vouchers from "../pages/beneficiary/Vouchers";
 import Products from "../pages/beneficiary/Products";
@@ -13,10 +13,6 @@ import NewOrder from "../pages/beneficiary/NewOrder";
 import MyOrders from "../pages/beneficiary/MyOrders";
 import OrderDetail from "../pages/beneficiary/OrderDetail";
 import { ROLES } from "../utils/constants";
-
-const PAGES = [
-  ["/notifications", "Notifications"],
-];
 
 // Call this as a function inside <Routes> so React Router sees the <Route> elements.
 export default function beneficiaryRoutes() {
@@ -39,10 +35,8 @@ export default function beneficiaryRoutes() {
         <Route path="/orders/new" element={<NewOrder />} />
         <Route path="/orders" element={<MyOrders />} />
         <Route path="/orders/:id" element={<OrderDetail />} />
+        <Route path="/notifications" element={<Notifications />} />
       </Route>
-      {PAGES.map(([path, title]) => (
-        <Route key={path} path={path} element={<Placeholder title={title} />} />
-      ))}
     </Route>
   );
 }

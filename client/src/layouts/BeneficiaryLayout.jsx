@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { Bell, FileText, LayoutDashboard, LogOut, Menu, Package, Search, Ticket, User } from "lucide-react";
 import Logo from "../components/Logo";
 import { useAuth } from "../context/AuthContext";
@@ -15,7 +15,6 @@ const LINKS = [
   ["Notifications", "/notifications", Bell],
 ];
 const DOT = { loading: "bg-amber-300", ok: "bg-green-400", error: "bg-red-400" };
-const UNREAD_SAMPLE = 2; // sample value until the notifications API exists
 
 export default function BeneficiaryLayout() {
   const [open, setOpen] = useState(false);
@@ -54,9 +53,6 @@ export default function BeneficiaryLayout() {
             <NavLink key={to} to={to} className={linkClass} onClick={() => setOpen(false)}>
               <Icon aria-hidden="true" className="size-5" />
               {label}
-              {label === "Notifications" && (
-                <span className="ml-auto rounded-full bg-red-600 px-2 text-xs font-semibold">{UNREAD_SAMPLE}</span>
-              )}
             </NavLink>
           ))}
           <button type="button" onClick={handleLogout} className={`${itemClass} hover:bg-white/10`}>
@@ -100,7 +96,7 @@ export default function BeneficiaryLayout() {
             <input type="search" name="query" aria-label="Search" placeholder={orderingPage ? location.pathname === "/orders" ? "Search orders…" : "Search products…" : "Search..."} className="h-11 w-full rounded-lg border border-slate-300 bg-slate-50 pl-9 pr-3 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand" />
           </form>
           <div className="ml-auto flex items-center gap-4">
-            <Bell aria-label="Notifications" className="size-5 text-slate-700" />
+            <Link to="/notifications" aria-label="Notifications" className="grid size-11 place-items-center rounded-lg text-slate-700 hover:bg-mint"><Bell aria-hidden="true" className="size-5" /></Link>
             <div className="flex items-center gap-2">
               {showDemoAvatar ? <img src={beneficiaryAvatar} alt="" className="size-10 rounded-full object-cover" /> : <span className="grid size-10 place-items-center rounded-full bg-mint-deep font-bold text-forest">{name.charAt(0).toUpperCase()}</span>}
               <div className="hidden text-sm leading-tight sm:block">

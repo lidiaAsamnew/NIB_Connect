@@ -95,6 +95,18 @@ Focused verification on 15 November 2026: lint, production build, **30 unit chec
 
 Run `npm run test:week2` for unit checks and `npm run test:week2:demo:browser` with the installed Playwright/browser settings above for the focused browser checks. Neither browser script starts or restarts application servers.
 
+## Week 4: delivery handshake and clearing receipt
+
+`/orders/:id` shows the six-digit delivery confirmation form only while the order is `DELIVERED_PENDING_HANDSHAKE`. Submission sends `{ otp }` to `POST /api/orders/:id/confirm-delivery` through the shared Axios client, which attaches the bearer token. OTP stays in component memory, is cleared after success, and is not written to browser storage or URLs. Invalid, expired, already-cleared, unavailable-status, and retryable server errors receive friendly messages. If the response provides an OTP expiry timestamp, the page displays a countdown.
+
+On success the page uses the returned order/receipt details and shows the clearing receipt, settled voucher status, and green cleared order status. The order list obtains fresh status when opened. `/notifications` displays unread/read states and uses the documented GET/PATCH notification routes; the existing header bell links to that page.
+
+In development, the existing ordering preview demonstrates the complete handshake with test-only codes (`123456` success, `000000` invalid, `999999` expired) and session-scoped sample receipt/notifications. It is explicitly labelled, sends no confirmation request, and does not represent a real settlement. Production has no mock fallback.
+
+### Week 4 backend integration notes
+
+The assignment specifies the confirmation path and `{ otp }` request but does not specify success/error response schemas, receipt field names, OTP expiry field name, or notification item/read-field schema. The current adapter expects a successful `{ success: true, data: { order?, receipt? } }` response, recognizes standard HTTP outcomes plus `code: "OTP_EXPIRED"` / `"INVALID_OTP"`, and tolerates the documented receipt fields in camel case. Confirm these mappings with the backend team in `orderingService.js` and `notificationService.js` after the branches merge. The page does not invent a resend endpoint or backend behavior; an expired OTP must be reissued through the backend's supported channel.
+
 The following screenshots show the explicitly labelled local demo. Authentication and connected-service checks use isolated browser fixtures; these captures do not demonstrate live backend profile/voucher records.
 
 | Demo screen | Desktop | Tablet | Mobile |
