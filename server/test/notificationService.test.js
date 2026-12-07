@@ -116,15 +116,26 @@ test("suspicious OTP events notify operators without copying secret metadata", a
   assert.ok(prisma.notifications.every((item) => item.type === "SUSPICIOUS_OTP_ATTEMPT"));
 });
 
-test("repeated failed logins create one throttled operator alert", async () => {
+test("failed-login alerts trigger at five events and are suppressed during cooldown", async () => {
   const prisma = notificationPrisma();
-  for (let attempt = 0; attempt < 6; attempt += 1) {
+  for (let attempt = 0; attempt < 4; attempt += 1) {
     await recordSecurityEvent(prisma, {
       eventType: "LOGIN_FAILED",
       message: "A login attempt failed.",
     });
   }
+  assert.equal(prisma.notifications.filter((item) => item.type === "FAILED_LOGIN_SPIKE").length, 0);
 
+  await recordSecurityEvent(prisma, {
+    eventType: "LOGIN_FAILED",
+    message: "A login attempt failed.",
+  });
+  assert.equal(prisma.notifications.filter((item) => item.type === "FAILED_LOGIN_SPIKE").length, 2);
+
+  await recordSecurityEvent(prisma, {
+    eventType: "LOGIN_FAILED",
+    message: "A login attempt failed.",
+  });
   assert.equal(prisma.notifications.filter((item) => item.type === "FAILED_LOGIN_SPIKE").length, 2);
 });
 
