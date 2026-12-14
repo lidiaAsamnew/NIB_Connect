@@ -6,6 +6,7 @@ import Register from "./pages/Register";
 import NotFound from "./pages/NotFound";
 import Offline from "./pages/Offline";
 import beneficiaryRoutes from "./routes/beneficiaryRoutes";
+import supplierRoutes from "./routes/supplierRoutes";
 
 export default function App() {
   return (
@@ -18,7 +19,7 @@ export default function App() {
         <Route path="/not-found" element={<NotFound />} />
       </Route>
       {beneficiaryRoutes()}
-      {/* Other roles add their own routes files here in later weeks */}
+      {supplierRoutes()}
       <Route path="*" element={<Navigate to="/not-found" replace />} />
     </Routes>
   );

@@ -1,0 +1,19 @@
+import { Navigate, Route } from "react-router-dom";
+import ProtectedRoute from "../components/ProtectedRoute";
+import SupplierLayout from "../layouts/SupplierLayout";
+import { SupplierDashboard, SupplierPlaceholder } from "../pages/supplier/SupplierPages";
+
+export default function supplierRoutes() {
+  return <Route element={<ProtectedRoute allowedRoles={["TIER1_SUPPLIER"]} deniedMessage="Access denied. This area is only for Tier-1 suppliers."><SupplierLayout /></ProtectedRoute>}>
+    <Route path="/supplier" element={<Navigate to="/supplier/dashboard" replace />} />
+    <Route path="/supplier/dashboard" element={<SupplierDashboard />} />
+    <Route path="/supplier/profile" element={<SupplierPlaceholder />} />
+    <Route path="/supplier/products" element={<SupplierPlaceholder />} />
+    <Route path="/supplier/orders" element={<SupplierPlaceholder />} />
+    <Route path="/supplier/orders/:id" element={<SupplierPlaceholder />} />
+    <Route path="/supplier/waybills/:orderId" element={<SupplierPlaceholder />} />
+    <Route path="/supplier/settlements" element={<SupplierPlaceholder />} />
+    <Route path="/supplier/notifications" element={<SupplierPlaceholder />} />
+    <Route path="/supplier/waybills" element={<SupplierPlaceholder />} />
+  </Route>;
+}
