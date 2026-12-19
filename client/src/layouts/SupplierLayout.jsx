@@ -1,45 +1,67 @@
-import { useState } from "react";
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
-import { Bell, Box, Building2, FileText, LayoutDashboard, LogOut, Menu, Package, Search, Wallet } from "lucide-react";
-import Logo from "../components/Logo";
+import { useEffect, useState } from "react";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Bell, Box, ChevronDown, FileText, Headphones, Home, LogOut, Menu, Search, ShoppingCart, UserRound, Wallet } from "lucide-react";
+import { Botanical, LeafLogo } from "../components/supplier/SupplierUI";
+import { SupplierWorkspaceProvider } from "../context/SupplierWorkspace";
+import { useSupplierWorkspace } from "../context/useSupplierWorkspace";
 import { useAuth } from "../context/AuthContext";
 
 const links = [
-  ["Dashboard", "/supplier/dashboard", LayoutDashboard],
-  ["Supplier Profile", "/supplier/profile", Building2],
-  ["Products", "/supplier/products", Box],
-  ["Received Orders", "/supplier/orders", Package],
-  ["Digital Waybills", "/supplier/waybills", FileText],
-  ["Settlements", "/supplier/settlements", Wallet],
+  ["Dashboard", "/supplier/dashboard", Home], ["Supplier Profile", "/supplier/profile", UserRound],
+  ["Products", "/supplier/products", Box], ["Received Orders", "/supplier/orders", ShoppingCart],
+  ["Digital Waybills", "/supplier/waybills", FileText], ["Settlements", "/supplier/settlements", Wallet],
   ["Notifications", "/supplier/notifications", Bell],
 ];
 
-export default function SupplierLayout() {
+export function SupplierShell({ onLogout }) {
   const [open, setOpen] = useState(false);
-  const { user, logout } = useAuth();
+  const [accountOpen, setAccountOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const { profile, notice, setNotice } = useSupplierWorkspace();
   const navigate = useNavigate();
-  const name = user?.fullName || "Supplier";
-  const item = "flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium transition";
-  const signOut = () => { logout(); navigate("/login", { replace: true }); };
-
+  const location = useLocation();
+  const name = profile?.contactPerson || "Supplier";
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(""), 3500);
+    return () => clearTimeout(timer);
+  }, [notice, setNotice]);
+  function signOut() { onLogout(); navigate("/login", { replace: true }); }
+  function searchProducts(event) {
+    event.preventDefault();
+    navigate(`/supplier/products${search.trim() ? `?search=${encodeURIComponent(search.trim())}` : ""}`);
+    setSearch("");
+  }
+  const featurePage = ["/supplier/profile", "/supplier/products"].includes(location.pathname);
   return <div className="supplier-app">
     {open && <button aria-label="Close navigation" className="supplier-scrim" onClick={() => setOpen(false)} />}
     <aside className={`supplier-sidebar ${open ? "is-open" : ""}`}>
-      <Logo light subtitleText="Supplier Portal" />
-      <nav aria-label="Supplier navigation" className="mt-8 flex-1 space-y-1">
-        {links.map(([label, to, Icon]) => <NavLink key={to} to={to} end={to === "/supplier/dashboard"} className={({ isActive }) => `${item} ${isActive ? "supplier-nav-active" : "hover:bg-white/10"}`} onClick={() => setOpen(false)}><Icon size={19} />{label}{label === "Notifications" && <span className="ml-auto rounded-full bg-rose-500 px-2 text-xs">3</span>}</NavLink>)}
-        <button className={`${item} w-full hover:bg-white/10`} onClick={signOut}><LogOut size={19} />Logout</button>
+      <div className="sp-brand"><LeafLogo /><div><strong>NIB-Connect</strong><span>Supplier Portal</span></div></div>
+      <nav aria-label="Supplier navigation" className="sp-nav">
+        {links.map(([label, to, Icon]) => <NavLink key={to} to={to} className={({ isActive }) => isActive ? "active" : ""} onClick={() => setOpen(false)}><Icon size={24} />{label}{label === "Notifications" && <span className="sp-nav-count">2</span>}</NavLink>)}
+        <button onClick={signOut}><LogOut size={24} />Logout</button>
       </nav>
-      <div className="supplier-help"><strong>Need Help?</strong><p>Contact NIB Support for assistance.</p><a href="mailto:support@nib-connect.example">Support</a></div>
+      <div className="sp-sidebar-help"><strong>Need Help?</strong><p>Contact support for assistance.</p><a href="mailto:support@nib-connect.example"><Headphones size={17} />Support</a></div>
+      <Botanical className="sp-sidebar-leaves" />
     </aside>
     <section className="supplier-workspace">
       <header className="supplier-topbar">
         <button className="supplier-menu" aria-label="Open navigation" aria-expanded={open} onClick={() => setOpen(!open)}><Menu /></button>
-        <label className="supplier-search"><Search size={18} /><input aria-label="Search orders and products" placeholder="Search orders, products…" /></label>
-        <div className="supplier-account"><button className="supplier-notice" aria-label="Notifications"><Bell size={20} /><span>3</span></button><i /><span className="supplier-avatar">{name.slice(0, 2).toUpperCase()}</span><div className="supplier-account-name"><strong>{name}</strong><small>Tier-1 Supplier</small></div></div>
+        <form className="supplier-search" onSubmit={searchProducts}><Search size={20} /><input aria-label="Search products" placeholder="Search in NIB-Connect..." value={search} onChange={e => setSearch(e.target.value)} /></form>
+        <div className="supplier-account"><button className="supplier-notice" aria-label="Notifications" onClick={() => navigate("/supplier/notifications")}><Bell size={22} /><span>2</span></button><i />
+          <div className="sp-account-wrap"><button className="sp-account-button" aria-expanded={accountOpen} onClick={() => setAccountOpen(!accountOpen)}><span className="supplier-avatar">{name.split(" ").map(part => part[0]).slice(0, 2).join("").toUpperCase()}</span><span className="supplier-account-name"><strong>{name}</strong><small>Tier-1 Supplier</small></span><ChevronDown size={17} /></button>
+            {accountOpen && <div className="sp-account-menu"><button onClick={() => { navigate("/supplier/profile"); setAccountOpen(false); }}>Supplier Profile</button><button onClick={signOut}>Logout</button></div>}
+          </div>
+        </div>
       </header>
-      <main className="supplier-main"><Outlet /></main>
-      <footer className="supplier-footer">NIB-Connect <span>·</span> Supplier Enterprise Suite</footer>
+      <main className={featurePage ? "sp-main" : "supplier-main"}><Outlet />{featurePage && <div className="sp-bottom-botanical" aria-hidden="true"><Botanical /><Botanical /></div>}</main>
+      {!featurePage && <footer className="supplier-footer">NIB-Connect <span>·</span> Supplier Enterprise Suite</footer>}
+      {notice && <div className="sp-toast" role="status">{notice}</div>}
     </section>
   </div>;
+}
+
+export default function SupplierLayout() {
+  const { logout } = useAuth();
+  return <SupplierWorkspaceProvider><SupplierShell onLogout={logout} /></SupplierWorkspaceProvider>;
 }
