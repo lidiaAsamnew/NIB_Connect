@@ -7,6 +7,7 @@ require("dotenv").config();
 const authRoutes = require("./routes/auth");
 const userRoutes = require("./routes/users");
 const supplierRoutes = require("./routes/supplier.routes");
+const productRoutes = require("./routes/products");
 
 const app = express();
 const allowedOrigins = (process.env.CORS_ORIGIN || "http://localhost:5173")
@@ -26,6 +27,7 @@ app.get("/api/health", (req, res) => {
 app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/supplier", supplierRoutes);
+app.use("/api/products", productRoutes);
 
 app.use((req, res) => res.status(404).json({ success: false, message: "Resource not found.", errors: [] }));
 app.use((error, req, res, next) => {

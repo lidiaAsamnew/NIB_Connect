@@ -23,6 +23,41 @@ model User {
   isActive     Boolean  @default(true)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+  supplierProfile SupplierProfile?
 
   @@map("users")
+}
+
+model SupplierProfile {
+  id                String   @id @default(uuid())
+  userId            String   @unique
+  user              User     @relation(fields: [userId], references: [id])
+  companyName       String
+  tinNumber         String   @unique
+  discountRate      Decimal  @db.Decimal(5, 2)
+  bankAccountNumber String
+  isVerified        Boolean  @default(false)
+  address           String?
+  contactPerson     String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  products          Product[]
+
+  @@map("supplier_profiles")
+}
+
+model Product {
+  id            String          @id @default(uuid())
+  supplierId    String
+  supplier      SupplierProfile @relation(fields: [supplierId], references: [id])
+  name          String
+  description   String?         @db.Text
+  unitPrice     Decimal         @db.Decimal(12, 2)
+  stockQuantity Int             @default(0)
+  isActive      Boolean         @default(true)
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  @@index([supplierId])
+  @@map("products")
 }
