@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "./styles/supplier.css";
 @import "./styles/supplier-week2.css";
+@import "./styles/supplier-orders.css";
 
 @theme {
   --font-sans: "Poppins", system-ui, sans-serif;
