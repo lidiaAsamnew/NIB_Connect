@@ -1,5 +1,9 @@
 # NIB-Connect
 
+The Week 4 supplier settlement views, proposed API contract, verification results and outstanding integration work are documented in [Supplier Settlements](docs/supplier-week4.md).
+
+Supplier Week 3 progress and outstanding dependencies are documented in [Supplier Order Fulfillment](docs/supplier-week3.md).
+
 Supplier Week 2 implementation status and preview instructions are in [docs/supplier-week2-ui.md](docs/supplier-week2-ui.md).
 
 ## Beneficiary Gateway Module
