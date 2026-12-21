@@ -29,11 +29,11 @@ export function SupplierShell({ onLogout }) {
   function signOut() { onLogout(); navigate("/login", { replace: true }); }
   function searchProducts(event) {
     event.preventDefault();
-    const destination = location.pathname.startsWith("/supplier/orders") ? "/supplier/orders" : "/supplier/products";
+    const destination = location.pathname.startsWith("/supplier/settlements") ? "/supplier/settlements" : location.pathname.startsWith("/supplier/orders") ? "/supplier/orders" : "/supplier/products";
     navigate(`${destination}${search.trim() ? `?search=${encodeURIComponent(search.trim())}` : ""}`);
     setSearch("");
   }
-  const featurePage = ["/supplier/profile", "/supplier/products"].includes(location.pathname) || location.pathname.startsWith("/supplier/orders") || location.pathname.startsWith("/supplier/waybills/");
+  const featurePage = ["/supplier/profile", "/supplier/products"].includes(location.pathname) || location.pathname.startsWith("/supplier/orders") || location.pathname.startsWith("/supplier/waybills/") || location.pathname.startsWith("/supplier/settlements");
   return <div className="supplier-app">
     {open && <button aria-label="Close navigation" className="supplier-scrim" onClick={() => setOpen(false)} />}
     <aside className={`supplier-sidebar ${open ? "is-open" : ""}`}>
