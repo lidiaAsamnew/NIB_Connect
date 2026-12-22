@@ -33,24 +33,28 @@ function fromCents(value) {
   return sign + String(n / 100n) + "." + String(n % 100n).padStart(2, "0");
 }
 
-async function supplierDashboard(prisma, supplierId, query = {}, now = new Date()) {
-  const range = dateRange(query, now);
+async function supplierInventoryAlerts(prisma, supplierId, query = {}) {
   const productStatus = ["active", "inactive", "low", "out"].includes(query.productStatus) ? query.productStatus : "all";
-  const status = STATUSES.includes(query.status) ? query.status : undefined;
-  const search = String(query.search || "").trim().slice(0, 255);
   const productSearch = String(query.productSearch || "").trim().slice(0, 255);
-  const [totalProducts, activeProducts, lowStockProducts, outOfStockProducts, inventoryAlerts] = await Promise.all([
-    prisma.product.count({ where: { supplierId } }),
-    prisma.product.count({ where: { supplierId, isActive: true } }),
-    prisma.product.count({ where: { supplierId, isActive: true, stockQuantity: { gt: 0, lte: LOW_STOCK_THRESHOLD } } }),
-    prisma.product.count({ where: { supplierId, isActive: true, stockQuantity: 0 } }),
-    prisma.product.findMany({
+  return prisma.product.findMany({
       where: { supplierId, ...(productStatus === "inactive" ? { isActive: false } : productStatus === "active" ? { isActive: true } : {
         isActive: true, stockQuantity: productStatus === "out" ? 0 : productStatus === "low" ? { gt: 0, lte: LOW_STOCK_THRESHOLD } : { lte: LOW_STOCK_THRESHOLD },
       }), ...(productSearch ? { name: { contains: productSearch } } : {}) },
       select: { id: true, name: true, description: true, unitPrice: true, stockQuantity: true, isActive: true },
       orderBy: [{ stockQuantity: "asc" }, { name: "asc" }], take: 20,
-    }),
+  });
+}
+
+async function supplierDashboard(prisma, supplierId, query = {}, now = new Date()) {
+  const range = dateRange(query, now);
+  const status = STATUSES.includes(query.status) ? query.status : undefined;
+  const search = String(query.search || "").trim().slice(0, 255);
+  const [totalProducts, activeProducts, lowStockProducts, outOfStockProducts, inventoryAlerts] = await Promise.all([
+    prisma.product.count({ where: { supplierId } }),
+    prisma.product.count({ where: { supplierId, isActive: true } }),
+    prisma.product.count({ where: { supplierId, isActive: true, stockQuantity: { gt: 0, lte: LOW_STOCK_THRESHOLD } } }),
+    prisma.product.count({ where: { supplierId, isActive: true, stockQuantity: 0 } }),
+    supplierInventoryAlerts(prisma, supplierId, query),
   ]);
   const inventory = { totalProducts, activeProducts, lowStockProducts, outOfStockProducts };
   const base = { inventory, inventoryAlerts, range: { from: range.fromDate, to: range.toDate } };
@@ -98,4 +102,4 @@ async function supplierDashboard(prisma, supplierId, query = {}, now = new Date(
   } };
 }
 
-module.exports = { supplierDashboard, dateRange, LOW_STOCK_THRESHOLD };
+module.exports = { supplierDashboard, supplierInventoryAlerts, dateRange, LOW_STOCK_THRESHOLD };

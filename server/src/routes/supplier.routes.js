@@ -17,5 +17,6 @@ router.post("/orders/:id/dispatch", controller.dispatchOrder);
 router.post("/orders/:id/mark-arrived", controller.markArrived);
 router.get("/settlements", controller.listSettlements);
 router.get("/dashboard", controller.getDashboard);
+router.get("/dashboard/inventory-alerts", controller.getInventoryAlerts);
 
 module.exports = router;

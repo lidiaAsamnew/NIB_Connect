@@ -1,11 +1,20 @@
 const prisma = require("../lib/prisma");
-const { supplierDashboard } = require("../services/supplierDashboardService");
+const { supplierDashboard, supplierInventoryAlerts } = require("../services/supplierDashboardService");
 
 async function getDashboard(req, res, next) {
   try {
     const profile = await prisma.supplierProfile.findUnique({ where: { userId: req.user.id }, select: { id: true } });
     if (!profile) return res.status(404).json({ success: false, message: "Supplier profile not found." });
     const data = await supplierDashboard(prisma, profile.id, req.query);
+    return res.json({ success: true, data });
+  } catch (error) { return next(error); }
+}
+
+async function getInventoryAlerts(req, res, next) {
+  try {
+    const profile = await prisma.supplierProfile.findUnique({ where: { userId: req.user.id }, select: { id: true } });
+    if (!profile) return res.status(404).json({ success: false, message: "Supplier profile not found." });
+    const data = await supplierInventoryAlerts(prisma, profile.id, req.query);
     return res.json({ success: true, data });
   } catch (error) { return next(error); }
 }
@@ -30,4 +39,5 @@ module.exports = {
   markArrived: pending("Order arrival updates"),
   listSettlements: pending("Supplier settlements"),
   getDashboard,
+  getInventoryAlerts,
 };
