@@ -1,0 +1,19 @@
+{
+  "info": {
+    "name": "NIB-Connect Student 2 Week 2",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Supplier API contract and public catalog. Supplier profile and product operations remain pending server implementation."
+  },
+  "variable": [{ "key": "baseUrl", "value": "http://localhost:5000/api" }, { "key": "productId", "value": "" }],
+  "item": [
+    { "name": "Get supplier profile", "request": { "method": "GET", "url": "{{baseUrl}}/supplier/profile" } },
+    { "name": "Create supplier profile", "request": { "method": "POST", "url": "{{baseUrl}}/supplier/profile", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"companyName\": \"Melat Construction Materials\",\n  \"tinNumber\": \"1001234567\",\n  \"discountRate\": 5,\n  \"bankAccountNumber\": \"EXAMPLE\",\n  \"address\": \"Addis Ababa, Ethiopia\",\n  \"contactPerson\": \"Melat Mehari\"\n}" } } },
+    { "name": "Update supplier profile", "request": { "method": "PATCH", "url": "{{baseUrl}}/supplier/profile", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"discountRate\": 6\n}" } } },
+    { "name": "List supplier products", "request": { "method": "GET", "url": "{{baseUrl}}/supplier/products?page=1&limit=10&search=cement" } },
+    { "name": "Get supplier product", "request": { "method": "GET", "url": "{{baseUrl}}/supplier/products/{{productId}}" } },
+    { "name": "Create product", "request": { "method": "POST", "url": "{{baseUrl}}/supplier/products", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"Cement Bag 50kg\",\n  \"description\": \"Construction cement\",\n  \"unitPrice\": 850,\n  \"stockQuantity\": 120,\n  \"isActive\": true\n}" } } },
+    { "name": "Update product", "request": { "method": "PATCH", "url": "{{baseUrl}}/supplier/products/{{productId}}", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"unitPrice\": 900,\n  \"stockQuantity\": 100\n}" } } },
+    { "name": "Deactivate product", "request": { "method": "DELETE", "url": "{{baseUrl}}/supplier/products/{{productId}}" } },
+    { "name": "Beneficiary product listing", "request": { "method": "GET", "url": "{{baseUrl}}/products?page=1&limit=10&search=cement" } }
+  ]
+}
