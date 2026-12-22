@@ -45,7 +45,7 @@ function OrderActions({ order, onAction, busy, details = false }) {
     {!details && <Link className="sp-outline" to={orderLink(id)}><Eye size={16} />View Details</Link>}
     {actions.includes("waybill") && <Link className="sp-outline" to={waybillLink(id)}><FileText size={16} />View Waybill</Link>}
     {actions.includes("waiting") && <span className="sp-order-waiting">Waiting for beneficiary OTP</span>}
-    {actions.includes("settlement") && order.settlementId && <Link className="sp-outline" to="/supplier/settlements"><Check size={16} />View Settlement</Link>}
+    {actions.includes("settlement") && <Link className="sp-outline" to={`/supplier/settlements/${encodeURIComponent(id)}`}><Check size={16} />View Settlement</Link>}
   </div>;
 }
 

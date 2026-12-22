@@ -23,7 +23,7 @@ function DateFilter({ params, update }) {
   const [to, setTo] = useState(params.get("to") || "");
   const [error, setError] = useState("");
   function choose(value) {
-    if (value === "custom") { setCustom(true); return; }
+    if (value === "custom") { setFrom(params.get("from") || ""); setTo(params.get("to") || ""); setCustom(true); return; }
     setCustom(false); setError(""); update({ days: value, from: "", to: "" });
   }
   function apply(event) {
@@ -37,6 +37,7 @@ function DateFilter({ params, update }) {
     <label><CalendarDays size={17} /><select aria-label="Dashboard date range" value={custom || params.get("from") ? "custom" : params.get("days") || "30"} onChange={e => choose(e.target.value)}>
       <option value="7">Last 7 Days</option><option value="30">Last 30 Days</option><option value="90">Last 90 Days</option><option value="custom">Custom Range</option>
     </select></label>
+    {!custom && params.get("from") && <button type="button" className="sp-outline" onClick={() => { setFrom(params.get("from") || ""); setTo(params.get("to") || ""); setCustom(true); }}>Edit range</button>}
     {custom && <form onSubmit={apply}><label>From <input type="date" required value={from} onChange={e => setFrom(e.target.value)} /></label>
       <label>To <input type="date" required value={to} onChange={e => setTo(e.target.value)} /></label>
       <button className="sp-primary">Apply</button><button type="button" className="sp-outline" onClick={() => setCustom(false)}>Cancel</button>
