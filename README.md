@@ -1,5 +1,42 @@
 # NIB-Connect
 
+## Supplier Enterprise Suite Module
+
+The supplier workspace supports company profiles, product and inventory management, order fulfillment views, printable waybills, settlement receipts and business metrics. The complete shared journey remains unverified in this checkout.
+
+### Pages
+
+| Page | Purpose |
+| --- | --- |
+| `/supplier/profile` | Company details and verification status |
+| `/supplier/products` | Catalog, pricing, stock and activation |
+| `/supplier/orders` and `/supplier/orders/:id` | Received orders and fulfillment actions |
+| `/supplier/waybills/:orderId` | Printable shipment record |
+| `/supplier/settlements` and `/supplier/settlements/:orderId` | Cleared-order records and receipts |
+| `/supplier/dashboard` | Inventory alerts, order status and settlement metrics |
+
+### APIs and business rules
+
+The frontend uses `/api/supplier/profile`, `/api/supplier/products`, `/api/supplier/orders`, `/api/supplier/settlements` and `/api/supplier/dashboard`. Order actions use `POST /api/supplier/orders/:id/dispatch` and `POST /api/supplier/orders/:id/mark-arrived`. Waybills use `GET /api/supplier/orders/:id/waybill`. Public catalog requests use `/api/products` and `/api/products/:id`.
+
+The intended role is `TIER1_SUPPLIER`. Only active products from verified suppliers belong in the beneficiary catalog. Fulfillment progresses from `PLACED` to `DISPATCHED_IN_TRANSIT`, then `DELIVERED_PENDING_HANDSHAKE`, then `VERIFIED_AND_CLEARED` after the shared beneficiary confirmation. The receipt view presents cleared orders. The waybill is intended to carry a backend-issued code and signature. Its security properties remain unverified.
+
+Settlement receipts display the amount and reference supplied by the shared ledger. The supplier workspace does not replace the beneficiary confirmation or escrow-clearing service.
+
+### Local checks and deployment
+
+Install dependencies in `server/` and `client/` with `npm ci`. Configure the backend database and the frontend `VITE_API_BASE_URL` for the intended environment. Start the backend with `npm run dev` in `server/` and the frontend with `npm run dev` in `client/`. The client has a Vercel SPA rewrite in `client/vercel.json`. No deployed URLs were supplied or verified.
+
+Run `npm run lint` and `npm run build` in `client/`. Run `node --test tests/supplier-*.test.js` and `npx prisma validate` in `server/`. Focused frontend tests can be run with `node --test tests/supplier-*.test.js` in `client/` where shell glob expansion is supported.
+
+### Evidence and limitations
+
+See [Week 6 acceptance](docs/student2-week6-acceptance.md), [manual cases](docs/student2-test-cases.md) and the [demo script](docs/student2-demo-script.md). The local UI preview uses sample data and is unsuitable as integration evidence. Final supplier screenshots and a recorded demo are outstanding. Use approved test accounts; no credentials are included.
+
+### Individual contribution
+
+Student 2, Melat Mehari, is responsible for the Supplier Enterprise Suite. The module covers supplier profile and catalog views, fulfillment and waybill presentation, settlement views, dashboard analytics, and supplier integration documentation. Week 6 changes include the cleared-order receipt link, editable dashboard date ranges, test cases and presentation notes. Shared beneficiary confirmation and clearing remain with their respective module owners.
+
 ## Supplier Enterprise Dashboard — Week 5
 
 The supplier dashboard is available at `/supplier/dashboard`. It displays inventory metrics, stock alerts, operational orders and settlement analytics through `GET /api/supplier/dashboard`. See [Week 5 integration and verification notes](docs/supplier-week5.md) for the current limitations and acceptance checklist.
