@@ -1,5 +1,9 @@
 # NIB-Connect
 
+## Supplier Enterprise Dashboard — Week 5
+
+The supplier dashboard is available at `/supplier/dashboard`. It displays inventory metrics, stock alerts, operational orders and settlement analytics through `GET /api/supplier/dashboard`. See [Week 5 integration and verification notes](docs/supplier-week5.md) for the current limitations and acceptance checklist.
+
 The Week 4 supplier settlement views, proposed API contract, verification results and outstanding integration work are documented in [Supplier Settlements](docs/supplier-week4.md).
 
 Supplier Week 3 progress and outstanding dependencies are documented in [Supplier Order Fulfillment](docs/supplier-week3.md).
