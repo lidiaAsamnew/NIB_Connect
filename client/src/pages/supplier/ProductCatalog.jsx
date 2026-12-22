@@ -9,8 +9,8 @@ const pageSize = 6;
 const emptyProduct = { name: "", description: "", unitPrice: "", stockQuantity: "", isActive: true, image: "other" };
 const priceFormat = new Intl.NumberFormat("en-ET", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-function ProductEditor({ product, onClose, onSave }) {
-  const [values, setValues] = useState(product || emptyProduct);
+export function ProductEditor({ product, onClose, onSave }) {
+  const [values, setValues] = useState(product ? { ...product, description: product.description || "" } : emptyProduct);
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
   const change = (key, value) => setValues(current => ({ ...current, [key]: value }));

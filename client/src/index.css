@@ -3,6 +3,7 @@
 @import "./styles/supplier-week2.css";
 @import "./styles/supplier-orders.css";
 @import "./styles/supplier-settlements.css";
+@import "./styles/supplier-dashboard.css";
 
 @theme {
   --font-sans: "Poppins", system-ui, sans-serif;

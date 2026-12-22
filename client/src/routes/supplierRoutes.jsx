@@ -1,7 +1,8 @@
 import { Navigate, Route } from "react-router-dom";
 import ProtectedRoute from "../components/ProtectedRoute";
 import SupplierLayout from "../layouts/SupplierLayout";
-import { SupplierDashboard, SupplierPlaceholder } from "../pages/supplier/SupplierPages";
+import { SupplierPlaceholder } from "../pages/supplier/SupplierPages";
+import SupplierDashboard from "../pages/supplier/SupplierDashboard";
 import SupplierProfile from "../pages/supplier/SupplierProfile";
 import ProductCatalog from "../pages/supplier/ProductCatalog";
 import { SupplierOrders, SupplierOrderDetail, SupplierWaybill } from "../pages/supplier/SupplierOrders";

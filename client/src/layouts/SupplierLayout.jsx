@@ -29,11 +29,11 @@ export function SupplierShell({ onLogout }) {
   function signOut() { onLogout(); navigate("/login", { replace: true }); }
   function searchProducts(event) {
     event.preventDefault();
-    const destination = location.pathname.startsWith("/supplier/settlements") ? "/supplier/settlements" : location.pathname.startsWith("/supplier/orders") ? "/supplier/orders" : "/supplier/products";
+    const destination = location.pathname.startsWith("/supplier/dashboard") ? "/supplier/dashboard" : location.pathname.startsWith("/supplier/settlements") ? "/supplier/settlements" : location.pathname.startsWith("/supplier/orders") ? "/supplier/orders" : "/supplier/products";
     navigate(`${destination}${search.trim() ? `?search=${encodeURIComponent(search.trim())}` : ""}`);
     setSearch("");
   }
-  const featurePage = ["/supplier/profile", "/supplier/products"].includes(location.pathname) || location.pathname.startsWith("/supplier/orders") || location.pathname.startsWith("/supplier/waybills/") || location.pathname.startsWith("/supplier/settlements");
+  const featurePage = ["/supplier/profile", "/supplier/products", "/supplier/dashboard"].includes(location.pathname) || location.pathname.startsWith("/supplier/orders") || location.pathname.startsWith("/supplier/waybills/") || location.pathname.startsWith("/supplier/settlements");
   return <div className="supplier-app">
     {open && <button aria-label="Close navigation" className="supplier-scrim" onClick={() => setOpen(false)} />}
     <aside className={`supplier-sidebar ${open ? "is-open" : ""}`}>
@@ -48,7 +48,7 @@ export function SupplierShell({ onLogout }) {
     <section className="supplier-workspace">
       <header className="supplier-topbar">
         <button className="supplier-menu" aria-label="Open navigation" aria-expanded={open} onClick={() => setOpen(!open)}><Menu /></button>
-        <form className="supplier-search" onSubmit={searchProducts}><Search size={20} /><input aria-label={location.pathname.startsWith("/supplier/orders") ? "Search orders" : "Search products"} placeholder={location.pathname.startsWith("/supplier/orders") ? "Search orders..." : "Search in NIB-Connect..."} value={search} onChange={e => setSearch(e.target.value)} /></form>
+        <form className="supplier-search" onSubmit={searchProducts}><Search size={20} /><input aria-label={location.pathname.startsWith("/supplier/dashboard") ? "Search dashboard orders" : location.pathname.startsWith("/supplier/orders") ? "Search orders" : "Search products"} placeholder={location.pathname.startsWith("/supplier/dashboard") ? "Search by order ID, waybill code or startup..." : location.pathname.startsWith("/supplier/orders") ? "Search orders..." : "Search in NIB-Connect..."} value={search} onChange={e => setSearch(e.target.value)} /></form>
         <div className="supplier-account"><button className="supplier-notice" aria-label="Notifications" onClick={() => navigate("/supplier/notifications")}><Bell size={22} /><span>2</span></button><i />
           <div className="sp-account-wrap"><button className="sp-account-button" aria-expanded={accountOpen} onClick={() => setAccountOpen(!accountOpen)}><span className="supplier-avatar">{name.split(" ").map(part => part[0]).slice(0, 2).join("").toUpperCase()}</span><span className="supplier-account-name"><strong>{name}</strong><small>Tier-1 Supplier</small></span><ChevronDown size={17} /></button>
             {accountOpen && <div className="sp-account-menu"><button onClick={() => { navigate("/supplier/profile"); setAccountOpen(false); }}>Supplier Profile</button><button onClick={signOut}>Logout</button></div>}
